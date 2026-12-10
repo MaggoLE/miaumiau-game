@@ -15,7 +15,10 @@
             <a href="{{ path('home') }}" class="logo" data-turbo-frame="_top">Miau<span>miau</span></a>
             <nav class="account-nav">
                 {% if app.user %}
-                    <span class="account-name">{{ app.user.playerName }}</span>
+                    <a href="{{ path('app_profile') }}" class="account-name" data-turbo-frame="_top">
+                        {{ include('avatar/_avatar.html.twig', {avatar: user_avatar(app.user), size: 28}) }}
+                        {{ app.user.playerName }}
+                    </a>
                     <form method="post" action="{{ path('app_logout') }}" data-turbo="false">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                         <button type="submit" class="link-button">Abmelden</button>

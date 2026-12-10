@@ -2,12 +2,14 @@
 
 namespace App\Table;
 
+use App\Account\AvatarView;
 use App\Entity\Game;
 use App\Game\Card\Card;
 use App\Game\Card\Rank;
 use App\Game\Card\Suit;
 use App\Game\GameMatch\MatchMode;
 use App\Game\Round\Direction;
+use App\Repository\UserRepository;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -20,6 +22,8 @@ final readonly class TableView
 
     public function __construct(
         private ClockInterface $clock,
+        private UserRepository $users,
+        private AvatarView $avatars,
     ) {
     }
 
@@ -35,9 +39,11 @@ final readonly class TableView
         $result = $round->result();
         $myTurn = !$round->isFinished() && $round->currentPlayerId() === $viewerId;
 
+        $avatars = $this->seatAvatars($game);
         $seats = [];
         foreach ($state->players as $player) {
             $seats[] = [
+                'avatar' => $avatars[$player->id] ?? $this->avatars->forGuest(),
                 'id' => $player->id,
                 'name' => $game->seatName($player->id),
                 'bot' => $game->isBot($player->id),
@@ -135,6 +141,30 @@ final readonly class TableView
         }
 
         return $view;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>> avatar view per player ID
+     */
+    private function seatAvatars(Game $game): array
+    {
+        $userIds = array_filter(array_map(static fn (array $seat): ?string => $seat['userId'] ?? null, $game->getSeats()));
+        $users = [];
+        foreach ([] === $userIds ? [] : $this->users->findBy(['id' => array_values($userIds)]) as $user) {
+            $users[$user->getId()->toRfc4122()] = $user;
+        }
+
+        $avatars = [];
+        foreach ($game->getSeats() as $seat) {
+            $user = $users[$seat['userId'] ?? ''] ?? null;
+            $avatars[$seat['id']] = match (true) {
+                $seat['bot'] => $this->avatars->forBot($seat['name']),
+                null !== $user => $this->avatars->forUser($user),
+                default => $this->avatars->forGuest(),
+            };
+        }
+
+        return $avatars;
     }
 
     /**

@@ -1,0 +1,64 @@
+{#
+    The cat of the avatar builder. Colors are CSS variables and the pattern and accessory are data attributes,
+    so the profile page can change the cat in the browser without a request.
+    Variables: cat (App\Account\Avatar), size, label, controller (optional data attributes).
+#}
+{% set furs = constant('App\\Account\\Avatar::FURS') %}
+{% set eyes = constant('App\\Account\\Avatar::EYES') %}
+<svg class="avatar avatar-cat" width="{{ size }}" height="{{ size }}" viewBox="0 0 100 100" role="img" aria-label="{{ label }}"
+     data-pattern="{{ cat.pattern }}" data-accessory="{{ cat.accessory }}"
+     style="--fur: {{ furs[cat.fur][1] }}; --fur-dark: {{ furs[cat.fur][2] }}; --eyes: {{ eyes[cat.eyes][1] }}"
+     {{ attributes|default('')|raw }}>
+    <circle cx="50" cy="50" r="50" class="cat-background"/>
+    {# ears #}
+    <path d="M20 46 L26 12 L46 30 Z M80 46 L74 12 L54 30 Z" class="cat-fur"/>
+    <path d="M26 36 L28 21 L38 31 Z M74 36 L72 21 L62 31 Z" class="cat-ear-inner"/>
+    {# head #}
+    <ellipse cx="50" cy="56" rx="32" ry="28" class="cat-fur"/>
+    <g class="pattern pattern-tabby">
+        <path d="M50 29 L50 41 M42 30 L44 40 M58 30 L56 40" class="cat-stripe"/>
+        <path d="M19 52 L29 54 M19 60 L29 60 M81 52 L71 54 M81 60 L71 60" class="cat-stripe"/>
+    </g>
+    <g class="pattern pattern-spots">
+        <circle cx="34" cy="38" r="6" class="cat-dark"/>
+        <circle cx="68" cy="70" r="7" class="cat-dark"/>
+        <circle cx="70" cy="40" r="4" class="cat-dark"/>
+    </g>
+    <g class="pattern pattern-mask">
+        <path d="M22 50 Q34 38 50 46 Q66 38 78 50 Q72 62 60 58 L50 54 L40 58 Q28 62 22 50 Z" class="cat-dark"/>
+    </g>
+    {# muzzle #}
+    <ellipse cx="50" cy="69" rx="14" ry="9" class="cat-muzzle"/>
+    {# eyes #}
+    <ellipse cx="38" cy="52" rx="6" ry="7" class="cat-eye"/>
+    <ellipse cx="62" cy="52" rx="6" ry="7" class="cat-eye"/>
+    <ellipse cx="38" cy="52" rx="2" ry="5.5" class="cat-pupil"/>
+    <ellipse cx="62" cy="52" rx="2" ry="5.5" class="cat-pupil"/>
+    {# nose, mouth, whiskers #}
+    <path d="M46 63 L54 63 L50 67 Z" class="cat-nose"/>
+    <path d="M50 67 Q50 72 45 72 M50 67 Q50 72 55 72" class="cat-line"/>
+    <path d="M36 66 L18 62 M36 69 L18 70 M64 66 L82 62 M64 69 L82 70" class="cat-line"/>
+    {# accessories #}
+    <g class="accessory accessory-hat">
+        <rect x="30" y="4" width="40" height="22" rx="3" fill="#2b2b33"/>
+        <rect x="22" y="24" width="56" height="6" rx="3" fill="#2b2b33"/>
+        <rect x="30" y="18" width="40" height="5" fill="#c0392b"/>
+    </g>
+    <g class="accessory accessory-glasses">
+        <circle cx="38" cy="52" r="9" fill="#fff" fill-opacity=".3" stroke="#b03a2e" stroke-width="2.5"/>
+        <circle cx="62" cy="52" r="9" fill="#fff" fill-opacity=".3" stroke="#b03a2e" stroke-width="2.5"/>
+        <path d="M47 52 L53 52 M29 50 L19 46 M71 50 L81 46" stroke="#b03a2e" stroke-width="2.5"/>
+    </g>
+    <g class="accessory accessory-bow">
+        <path d="M66 20 L56 12 L56 28 Z M66 20 L76 12 L76 28 Z" fill="#e0457b"/>
+        <circle cx="66" cy="20" r="3.5" fill="#b8325f"/>
+    </g>
+    <g class="accessory accessory-crown">
+        <path d="M30 28 L32 10 L41 20 L50 6 L59 20 L68 10 L70 28 Z" fill="#f2c230" stroke="#c99a12" stroke-width="1.5"/>
+        <circle cx="50" cy="20" r="2.5" fill="#c0392b"/>
+    </g>
+    <g class="accessory accessory-scarf">
+        <path d="M22 78 Q50 92 78 78 L80 86 Q50 100 20 86 Z" fill="#2e86c1"/>
+        <path d="M66 86 L70 100 L78 98 L74 84 Z" fill="#2471a3"/>
+    </g>
+</svg>

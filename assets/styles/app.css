@@ -34,7 +34,7 @@ body {
 .account-nav a, .link-button { color: #fff; font: inherit; font-weight: 600; }
 .account-nav form { margin: 0; }
 .link-button { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
-.account-name { opacity: .85; }
+.account-name { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
 
 .notice {
     max-width: 34rem;
@@ -114,6 +114,45 @@ main { padding: 0 1.5rem 2rem; }
 .guest-mark { font-weight: 400; opacity: .75; }
 .playing-as { margin: 0; }
 
+/* Avatars */
+
+.avatar { display: inline-block; vertical-align: middle; border-radius: 50%; flex-shrink: 0; }
+img.avatar { object-fit: cover; background: #dfe5e8; }
+.avatar-cat .cat-background { fill: #eef2f3; }
+.avatar-cat .cat-fur { fill: var(--fur); }
+.avatar-cat .cat-dark { fill: var(--fur-dark); }
+.avatar-cat .cat-stripe { stroke: var(--fur-dark); stroke-width: 3.5; stroke-linecap: round; fill: none; }
+.avatar-cat .cat-ear-inner { fill: #f0a7b4; }
+.avatar-cat .cat-muzzle { fill: #fff; opacity: .55; }
+.avatar-cat .cat-eye { fill: var(--eyes); }
+.avatar-cat .cat-pupil { fill: #111; }
+.avatar-cat .cat-nose { fill: #e27a8f; }
+.avatar-cat .cat-line { stroke: #444; stroke-width: 1.3; stroke-linecap: round; fill: none; }
+.avatar-cat .pattern, .avatar-cat .accessory { display: none; }
+.avatar-cat[data-pattern=tabby] .pattern-tabby,
+.avatar-cat[data-pattern=spots] .pattern-spots,
+.avatar-cat[data-pattern=mask] .pattern-mask,
+.avatar-cat[data-accessory=hat] .accessory-hat,
+.avatar-cat[data-accessory=glasses] .accessory-glasses,
+.avatar-cat[data-accessory=bow] .accessory-bow,
+.avatar-cat[data-accessory=crown] .accessory-crown,
+.avatar-cat[data-accessory=scarf] .accessory-scarf { display: inline; }
+
+/* Profile */
+
+.profile { max-width: 44rem; margin: 2rem auto; display: grid; gap: 1.25rem; }
+.profile h1, .profile h2 { margin-top: 0; }
+.profile h3 { margin-bottom: .5rem; }
+.profile form { margin: 0; }
+.avatar-current { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.avatar-builder { display: grid; grid-template-columns: 160px 1fr; gap: 1.5rem; align-items: start; }
+.avatar-options { display: grid; gap: .75rem; }
+.avatar-options fieldset { border: 1px solid #dfe5e8; border-radius: 6px; }
+.avatar-options legend { font-weight: 600; }
+.avatar-options label.inline { display: inline-flex; gap: .3rem; margin-right: .9rem; }
+.notice-inline { background: #fff6d6; padding: .5rem .75rem; border-radius: 6px; }
+@media (max-width: 600px) { .avatar-builder { grid-template-columns: 1fr; justify-items: center; } }
+
 /* Cards */
 
 .card {
@@ -185,7 +224,8 @@ main { padding: 0 1.5rem 2rem; }
 }
 .seat.current, .me.current { border-color: var(--gold); box-shadow: 0 0 18px rgb(242 193 78 / 45%); }
 .seat.left { opacity: .4; }
-.seat-name { font-weight: 700; margin-bottom: .4rem; }
+.seat-name { font-weight: 700; margin-bottom: .4rem; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.bot-mark { font-size: .85rem; }
 .seat-cards { min-height: 2.4rem; padding-left: .2rem; }
 .seat-info { font-size: .85rem; opacity: .85; margin-top: .3rem; }
 

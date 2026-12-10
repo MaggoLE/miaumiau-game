@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Profil · Miaumiau{% endblock %}
+
+{% block body %}
+<div class="profile">
+    <section class="panel">
+        <h1>Dein Profil</h1>
+        <p class="muted">{{ app.user.email }} · dabei seit {{ app.user.createdAt|date('d.m.Y') }}{% if app.user.admin %} · Admin{% endif %}</p>
+    </section>
+
+    <section class="panel" id="avatar">
+        <h2>Avatar</h2>
+        {% set image = app.user.shownAvatarImage %}
+        {% if image %}
+            <div class="avatar-current">
+                {{ include('avatar/_avatar.html.twig', {avatar: user_avatar(app.user), size: 96, label: 'Dein Bild'}) }}
+                <div>
+                    <p>Du nutzt ein eigenes Bild.</p>
+                    <form method="post" action="{{ path('app_profile_use_builder') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('use-builder') }}">
+                        <button type="submit" class="button">Bild löschen und Katze verwenden</button>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+
+        {% set furs = constant('App\\Account\\Avatar::FURS') %}
+        {% set eyes = constant('App\\Account\\Avatar::EYES') %}
+        <div class="avatar-builder" data-controller="avatar-builder"
+             data-avatar-builder-furs-value="{{ furs|json_encode }}"
+             data-avatar-builder-eyes-value="{{ eyes|json_encode }}">
+            <div class="avatar-preview">
+                {{ include('avatar/_cat.svg.twig', {cat: app.user.avatar, size: 160, label: 'Vorschau deiner Katze', attributes: 'data-avatar-builder-target="preview"'}) }}
+            </div>
+            {{ form_start(avatarForm, {attr: {class: 'avatar-options', 'data-action': 'change->avatar-builder#update'}}) }}
+                {% for field in [avatarForm.fur, avatarForm.pattern, avatarForm.eyes, avatarForm.accessory] %}
+                    <fieldset>
+                        <legend>{{ field.vars.label }}</legend>
+                        {% for choice in field %}
+                            <label class="inline">{{ form_widget(choice) }} {{ choice.vars.label }}</label>
+                        {% endfor %}
+                    </fieldset>
+                {% endfor %}
+                <button type="submit" class="button primary">{{ image ? 'Katze statt Bild verwenden' : 'Katze speichern' }}</button>
+            {{ form_end(avatarForm) }}
+        </div>
+
+        {% if app.user.avatarUploadAllowed %}
+            <h3>Eigenes Bild hochladen</h3>
+            {{ form_start(imageForm, {attr: {class: 'account-form', novalidate: 'novalidate'}}) }}
+                {{ form_row(imageForm.image) }}
+                <button type="submit" class="button primary">Bild hochladen</button>
+            {{ form_end(imageForm) }}
+        {% endif %}
+    </section>
+
+    <section class="panel" id="name">
+        <h2>Spielername</h2>
+        {{ form_start(nameForm, {attr: {class: 'account-form', novalidate: 'novalidate'}}) }}
+            {{ form_row(nameForm.playerName) }}
+            <button type="submit" class="button primary">Namen speichern</button>
+        {{ form_end(nameForm) }}
+    </section>
+
+    <section class="panel" id="email">
+        <h2>E-Mail-Adresse</h2>
+        {% if app.user.pendingEmail %}
+            <p class="notice-inline">Noch nicht bestätigt: <strong>{{ app.user.pendingEmail }}</strong>. Öffne den Link in der Mail an diese Adresse.</p>
+            <form method="post" action="{{ path('app_profile_cancel_email') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cancel-email') }}">
+                <button type="submit" class="button">Änderung abbrechen</button>
+            </form>
+        {% endif %}
+        {{ form_start(emailForm, {attr: {class: 'account-form', novalidate: 'novalidate'}}) }}
+            {{ form_row(emailForm.email, {attr: {autocomplete: 'email'}}) }}
+            {{ form_row(emailForm.currentPassword) }}
+            <button type="submit" class="button primary">Adresse ändern</button>
+        {{ form_end(emailForm) }}
+    </section>
+
+    <section class="panel" id="passwort">
+        <h2>Passwort</h2>
+        {{ form_start(passwordForm, {attr: {class: 'account-form', novalidate: 'novalidate'}}) }}
+            {{ form_row(passwordForm.currentPassword) }}
+            {{ form_row(passwordForm.plainPassword.first) }}
+            {{ form_row(passwordForm.plainPassword.second) }}
+            {{ form_errors(passwordForm.plainPassword) }}
+            <button type="submit" class="button primary">Passwort ändern</button>
+        {{ form_end(passwordForm) }}
+        <p class="muted">Nach der Änderung bleibst du hier angemeldet. Auf anderen Geräten musst du dich neu anmelden.</p>
+    </section>
+</div>
+{% endblock %}

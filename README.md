@@ -30,6 +30,10 @@ real-time multiplayer are planned (see [Roadmap](#roadmap)).
   leads to a tiebreak round of the tied players.
 - Time per turn: off (default) or 10 to 60 seconds. When the time is up, the
   player draws automatically.
+- Accounts with email confirmation, "Angemeldet bleiben" and "Passwort
+  vergessen". Guests can still play with a nickname and are marked "(Gast)".
+- Profile page: player name, email address, password and avatar. The avatar
+  is a cat from a builder, or an own image when an admin allows the upload.
 - Bots think for 3 to 5 seconds and show a thought bubble.
 - Game log with the action number within the round and the elapsed round time.
   The result dialog shows all hands, the penalty points, the duration and the

@@ -32,6 +32,17 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   is valid for 1 hour and only once. The answer is the same for every
   address, and an address gets at most 3 mails per hour. Setting a new
   password also confirms the email address.
+- Profile page `/profil`: a player can change the player name, the email
+  address and the password. Running games show the new player name. A new
+  email address counts only after the confirmation link in a mail to that
+  address. A new password needs the current password.
+- Avatars: every account gets a random cat. On the profile page the player
+  can choose fur, pattern, eyes and accessory, with a live preview. Bots get a
+  fixed cat, guests a grey symbol. Avatars show at the table and next to the
+  player name at the top.
+- A player can upload an own image (JPG, PNG or WebP, at most 2 MB) when an
+  admin allows it. The image is cropped to a square of 256 × 256 pixels and
+  stored without EXIF data. The player can go back to the cat.
 - A logged-in player plays with the player name of the account and can open
   the game in any browser after logging in.
 - Guests are marked with "(Gast)" at the table. A guest cannot use a name that

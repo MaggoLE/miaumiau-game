@@ -171,8 +171,43 @@ controllers checks it. A request without a valid token gets status 403.
 | `/passwort-vergessen` | GET, POST | Request a password reset link, at most 3 per hour and address |
 | `/passwort-vergessen/mail-verschickt` | GET | "Check your mailbox" |
 | `/passwort-neu` | GET, POST | Signed link from the mail: set a new password |
+| `/profil` | GET, POST | Profile: avatar, image upload, player name, email address, password |
+| `/profil/baukasten` | POST | Delete the uploaded image and use the cat again |
+| `/profil/email-abbrechen` | POST | Cancel a change of the email address |
+| `/konto/email-bestaetigen` | GET | Signed link from the mail: confirm a new email address |
 | `/anmelden` | GET, POST | Login, handled by `form_login` |
 | `/abmelden` | POST | Logout, with CSRF token |
+
+### Profile and avatars
+
+- `ProfileController` shows one form per topic on `/profil`. A request handles
+  only the submitted form. An invalid form gives status 422.
+- A new player name shows at the seats of the running games of the account
+  (`GameRepository::findRunningOf()`, `Game::renameSeatOfUser()`). Lines in
+  the game log keep the old name.
+- A new email address goes to `User::pendingEmail`, and a signed link
+  (24 hours) goes to the new address. The old address stays the login name
+  until the link is opened. Then the session ends, and the player logs in with
+  the new address.
+- A new password needs the current password (`UserPassword` constraint). The
+  player stays logged in. Other sessions and the "Angemeldet bleiben" cookies
+  end.
+- `App\Account\Avatar` holds the options of the cat builder: fur, pattern,
+  eyes and accessory. `User::avatar` stores them as JSON. A new account gets a
+  random cat. A bot gets a cat from its name (`Avatar::fromSeed()`), so the
+  cat of a bot is always the same. A guest gets a grey symbol.
+- `templates/avatar/_cat.svg.twig` draws the cat. Colors are CSS variables,
+  and the pattern and the accessory are data attributes of the SVG. The
+  Stimulus controller `avatar_builder` changes them for the live preview.
+- `App\Account\AvatarView` decides what to show and gives Twig the function
+  `user_avatar()`. `templates/avatar/_avatar.html.twig` renders it.
+- An image upload is possible only when `User::avatarUploadAllowed` is set.
+  Admins will set it in the admin area. `App\Account\AvatarImageStorage`
+  decodes the image (JPG, PNG or WebP, at most 2 MB), crops it to a square,
+  scales it to 256 × 256 pixels and stores a new WebP file in
+  `public/uploads/avatars/` (parameter `app.avatar_dir`) with a random name.
+  Drawing the image again drops EXIF data. Without the permission, an uploaded
+  image is not shown.
 
 ### Seats and accounts
 
@@ -191,7 +226,7 @@ controllers checks it. A request without a valid token gets status 403.
 
 The firewall in `config/packages/security.yaml` uses `form_login`,
 `remember_me` (30 days) and `login_throttling` (5 attempts per minute).
-`/admin` needs `ROLE_ADMIN`.
+`/admin` needs `ROLE_ADMIN`, `/profil` needs a login.
 
 The session holds the player ID per game (`players`). A request for a game
 that is not in the session gets status 403. The session also remembers the

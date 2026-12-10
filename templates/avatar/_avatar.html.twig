@@ -1,0 +1,14 @@
+{# Shows an avatar. Variables: avatar (from AvatarView), size in pixels, label for screen readers. #}
+{% set size = size|default(40) %}
+{% if avatar.kind == 'image' %}
+    <img class="avatar" src="{{ avatar.url }}" width="{{ size }}" height="{{ size }}" alt="{{ label|default('') }}" loading="lazy">
+{% elseif avatar.kind == 'cat' %}
+    {{ include('avatar/_cat.svg.twig', {cat: avatar.cat, size: size, label: label|default('')}) }}
+{% else %}
+    <svg class="avatar avatar-guest" width="{{ size }}" height="{{ size }}" viewBox="0 0 100 100" role="img" aria-label="{{ label|default('Gast') }}">
+        <circle cx="50" cy="50" r="50" fill="#dfe5e8"/>
+        <path d="M24 44 L30 16 L44 32 Z M76 44 L70 16 L56 32 Z" fill="#a9b4ba"/>
+        <ellipse cx="50" cy="56" rx="28" ry="25" fill="#a9b4ba"/>
+        <text x="50" y="66" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" font-family="sans-serif">?</text>
+    </svg>
+{% endif %}

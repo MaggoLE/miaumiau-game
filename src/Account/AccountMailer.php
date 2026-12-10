@@ -47,6 +47,29 @@ final readonly class AccountMailer
             ->context(['playerName' => $user->getPlayerName(), 'url' => $url]));
     }
 
+    /**
+     * Sends the confirmation link for a new email address to that new address.
+     */
+    public function sendEmailChange(User $user): void
+    {
+        $newEmail = $user->getPendingEmail() ?? throw new \LogicException('The user has no new email address.');
+        $url = $this->uriSigner->sign(
+            $this->urlGenerator->generate('app_confirm_email_change', [
+                'id' => (string) $user->getId(),
+                'check' => self::emailCheck($newEmail),
+            ], UrlGeneratorInterface::ABSOLUTE_URL),
+            new \DateInterval(self::VERIFICATION_LIFETIME),
+        );
+
+        $this->mailer->send((new TemplatedEmail())
+            ->from(Address::create($this->sender))
+            ->to(new Address($newEmail, $user->getPlayerName()))
+            ->subject('Bestätige deine neue E-Mail-Adresse für Miaumiau')
+            ->htmlTemplate('email/email_change.html.twig')
+            ->textTemplate('email/email_change.txt.twig')
+            ->context(['playerName' => $user->getPlayerName(), 'url' => $url]));
+    }
+
     public function sendPasswordReset(User $user): void
     {
         $url = $this->uriSigner->sign(

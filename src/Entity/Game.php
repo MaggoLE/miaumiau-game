@@ -161,6 +161,23 @@ class Game
         return true;
     }
 
+    /**
+     * Shows the new player name of an account at its seat.
+     */
+    public function renameSeatOfUser(User $user): void
+    {
+        $playerId = $this->seatOfUser($user);
+        if (null === $playerId) {
+            return;
+        }
+        foreach ($this->seats as $index => $seat) {
+            if ($seat['id'] === $playerId) {
+                $this->seats[$index]['name'] = $user->getPlayerName();
+            }
+        }
+        $this->participant($playerId)?->assignTo($user);
+    }
+
     public function getFinishedAt(): ?\DateTimeImmutable
     {
         return $this->finishedAt;

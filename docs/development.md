@@ -42,6 +42,15 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
   ```
 
 - `MAILER_SENDER` in `.env` is the sender of the account mails.
+- Uploaded avatar images go to `public/uploads/avatars/`, which git ignores.
+  In production this directory must be writable by PHP and must survive a
+  deployment. Tests use `var/test/avatars/`.
+- Until the admin area exists, allow the image upload for a player in the
+  database:
+
+  ```bash
+  ddev mysql -e "UPDATE user SET avatar_upload_allowed = 1 WHERE email = 'anna@example.com'"
+  ```
 
 ## Checks
 
