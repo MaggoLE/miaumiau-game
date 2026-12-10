@@ -8,7 +8,7 @@ use App\Game\Round\Play;
 use App\Game\Round\TurnOutcome;
 
 /**
- * JACK-02: a double of jacks makes one wish (PLAY-04). A start card jack makes none (OP-1).
+ * JACK-02: a double of jacks makes one wish (PLAY-04). For a start card jack, the first player wishes (JACK-05).
  */
 final class WishColor implements CardEffect
 {

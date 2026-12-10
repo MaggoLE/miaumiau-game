@@ -1,0 +1,184 @@
+{% import 'game/_card.html.twig' as cards %}
+{% set t = table %}
+
+<div class="table"
+     data-controller="table"
+     data-table-bot-turn-value="{{ t.botTurn ? 'true' : 'false' }}"
+     data-table-deadline-value="{{ t.deadline ?? 0 }}"
+     data-table-time-limit-value="{{ t.timeLimit }}">
+
+    {% for message in app.flashes('table') %}
+        <p class="flash">{{ message }}</p>
+    {% endfor %}
+
+    <section class="opponents">
+        {% for seat in t.seats|filter(s => not s.me) %}
+            <div class="seat {{ seat.current ? 'current' }} {{ seat.active ? '' : 'left' }}">
+                <div class="seat-name">{{ seat.bot ? '🤖' : '🙂' }} {{ seat.name }}</div>
+                <div class="seat-cards">
+                    {% if seat.cards > 0 %}
+                        {% for i in 1..min(seat.cards, 8) %}{{ cards.back('mini') }}{% endfor %}
+                    {% else %}
+                        <span class="muted">keine Karten</span>
+                    {% endif %}
+                </div>
+                <div class="seat-info">
+                    {{ seat.cards }} {{ seat.cards == 1 ? 'Karte' : 'Karten' }}
+                    {% if t.scoreLimit %} · {{ seat.total }} Strafpunkte{% endif %}
+                    {% if seat.skips > 0 %} · setzt {{ seat.skips }}× aus{% endif %}
+                    {% if not seat.active %} · ausgeschieden{% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </section>
+
+    <section class="center">
+        <div class="pile">
+            {{ cards.back() }}
+            <span class="pile-count">{{ t.drawPile }}</span>
+        </div>
+        <div class="pile discard">
+            {{ cards.face(t.top) }}
+        </div>
+        <div class="status">
+            <span class="chip" title="Spielrichtung">{{ t.clockwise ? '↻ im Uhrzeigersinn' : '↺ gegen den Uhrzeigersinn' }}</span>
+            {% if t.pendingDraw > 0 %}
+                <span class="chip alert">Ziehkette: +{{ t.pendingDraw }}</span>
+            {% endif %}
+            {% if t.wish %}
+                <span class="chip wish {{ t.wish.red ? 'red' : 'black' }}">Wunsch: {{ t.wish.symbol }} {{ t.wish.label }}</span>
+            {% endif %}
+            {% if t.isTiebreakRound %}
+                <span class="chip alert">Entscheidungsrunde</span>
+            {% elseif t.scoreLimit %}
+                <span class="chip">Runde {{ t.roundNumber }} · Grenze {{ t.scoreLimit }}</span>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="turn">
+        {% if t.result %}
+            &nbsp;
+        {% elseif t.myTurn %}
+            <strong>Du bist dran.</strong>
+            {% if t.deadline %}
+                <span class="timer"><span class="timer-bar" data-table-target="timerBar"></span></span>
+                <span class="timer-text" data-table-target="timerText"></span>
+            {% endif %}
+        {% else %}
+            {{ t.currentName }} ist dran …
+        {% endif %}
+    </section>
+
+    {% set me = t.seats|filter(s => s.me)|first %}
+    <section class="me {{ t.myTurn ? 'current' }}">
+        <div class="seat-name">
+            {{ me.name }} · {{ me.cards }} {{ me.cards == 1 ? 'Karte' : 'Karten' }}
+            {% if t.scoreLimit %} · {{ me.total }} Strafpunkte{% endif %}
+            {% if me.skips > 0 %} · du setzt {{ me.skips }}× aus{% endif %}
+        </div>
+
+        {% if t.needsStartWish %}
+            <form method="post" action="{{ path('game_wish', {id: t.gameId}) }}" class="start-wish">
+                <p>Die Startkarte ist ein Bube: Wünsch dir eine Farbe. Du musst sie dann selbst bedienen.</p>
+                {% for suit in t.suits %}
+                    <button type="submit" name="suit" value="{{ suit.value }}" class="button suit {{ suit.red ? 'red' : 'black' }}">{{ suit.symbol }} {{ suit.label }}</button>
+                {% endfor %}
+            </form>
+        {% endif %}
+
+        <form method="post" action="{{ path('game_play', {id: t.gameId}) }}" class="hand-form">
+            {% if t.myTurn and not t.needsStartWish %}
+                <div class="calls" role="radiogroup" aria-label="Ansage">
+                    <span class="muted">Ansage:</span>
+                    <label class="pill"><input type="radio" name="call" value="none" checked> keine</label>
+                    <label class="pill"><input type="radio" name="call" value="mau"> „Mau“</label>
+                    <label class="pill"><input type="radio" name="call" value="maumau"> „Mau Mau“</label>
+                </div>
+            {% endif %}
+
+            <div class="hand">
+                {% for card in t.hand %}
+                    {% if card.jack and card.playable %}
+                        <details class="hand-card jack-choice">
+                            <summary class="card-button">{{ cards.face(card, 'playable') }}</summary>
+                            <div class="popover">
+                                <span>Farbe wünschen:</span>
+                                {% for suit in t.suits %}
+                                    <button type="submit" name="play" value="{{ card.code }}|{{ suit.value }}" class="button suit {{ suit.red ? 'red' : 'black' }}">{{ suit.symbol }}</button>
+                                {% endfor %}
+                                {% if card.double %}
+                                    <span>2× legen:</span>
+                                    {% for suit in t.suits %}
+                                        <button type="submit" name="play" value="{{ card.code }} {{ card.code }}|{{ suit.value }}" class="button suit {{ suit.red ? 'red' : 'black' }}">{{ suit.symbol }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </details>
+                    {% elseif card.playable %}
+                        <div class="hand-card">
+                            <button type="submit" name="play" value="{{ card.code }}" class="card-button" title="{{ card.label }} legen">{{ cards.face(card, 'playable') }}</button>
+                            {% if card.double %}
+                                <button type="submit" name="play" value="{{ card.code }} {{ card.code }}" class="double" title="Beide {{ card.label }} legen">2×</button>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div class="hand-card">{{ cards.face(card, t.myTurn ? 'blocked' : '') }}</div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </form>
+
+        {% if t.myTurn and not t.needsStartWish %}
+            <form method="post" action="{{ path('game_draw', {id: t.gameId}) }}" class="draw-form">
+                <button type="submit" class="button">
+                    {{ t.pendingDraw > 0 ? t.pendingDraw ~ (t.pendingDraw == 1 ? ' Karte' : ' Karten') ~ ' ziehen' : 'Karte ziehen' }}
+                </button>
+            </form>
+        {% endif %}
+    </section>
+
+    <aside class="log">
+        <h2>Verlauf</h2>
+        <ol>
+            {% for line in t.log|slice(0, 14) %}
+                <li>{{ line }}</li>
+            {% endfor %}
+        </ol>
+    </aside>
+
+    {% if t.result %}
+        <div class="overlay">
+            <div class="panel result">
+                <h2>{{ t.result.iWon ? 'Du gewinnst die Runde!' : t.result.winner ~ ' gewinnt die Runde.' }}</h2>
+                {% if t.result.multiplier > 1 %}
+                    <p>Mit {{ t.result.multiplier == 4 ? 'zwei Buben' : 'einem Buben' }} beendet: Strafpunkte ×{{ t.result.multiplier }}.</p>
+                {% endif %}
+                <table>
+                    <thead>
+                        <tr><th>Spieler</th><th>Strafpunkte</th>{% if t.scoreLimit and not t.isTiebreakRound %}<th>Gesamt</th>{% endif %}</tr>
+                    </thead>
+                    <tbody>
+                        {% for row in t.result.points %}
+                            <tr><td>{{ row.name }}</td><td>{{ row.points }}</td>{% if t.scoreLimit and not t.isTiebreakRound %}<td>{{ row.total }}</td>{% endif %}</tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                {% if t.matchOver %}
+                    <p class="winner">🏆 Partie gewonnen von <strong>{{ t.winners|join(', ') }}</strong></p>
+                    <a href="{{ path('home') }}" class="button primary" data-turbo-frame="_top">Neues Spiel</a>
+                {% else %}
+                    {% if t.tiebreak %}
+                        <p>Gleichstand! <strong>{{ t.tiebreak|join(' und ') }}</strong> spielen eine Entscheidungsrunde.</p>
+                    {% endif %}
+                    <form method="post" action="{{ path('game_next_round', {id: t.gameId}) }}">
+                        <button type="submit" class="button primary">{{ t.tiebreak ? 'Entscheidungsrunde starten' : 'Nächste Runde' }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ path('game_advance', {id: t.gameId}) }}" data-table-target="advance" hidden></form>
+</div>

@@ -1,0 +1,235 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Game;
+use App\Game\Card\Card;
+use App\Game\Card\Suit;
+use App\Game\Round\RoundState;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+final class GameControllerTest extends WebTestCase
+{
+    use ClockSensitiveTrait;
+
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        $this->entityManager()->getConnection()->executeStatement('DELETE FROM game');
+        self::mockTime('2026-12-10 12:00:00');
+    }
+
+    public function testHomeShowsTheForm(): void
+    {
+        $this->client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Neues Spiel gegen Bots');
+        self::assertSelectorExists('form input[name=nickname]');
+    }
+
+    public function testCreateGame(): void
+    {
+        $game = $this->createGame(bots: 2);
+
+        $this->client->request('GET', '/spiel/'.$game->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(2, '.opponents .seat');
+        self::assertSelectorTextContains('.opponents', 'Minka');
+        self::assertSelectorTextContains('.me .seat-name', 'Anna');
+        self::assertGreaterThanOrEqual(7, $this->client->getCrawler()->filter('.me .hand-card')->count());
+    }
+
+    public function testOtherSessionsCannotSeeTheGame(): void
+    {
+        $game = $this->createGame();
+        $this->client->getCookieJar()->clear();
+
+        $this->client->request('GET', '/spiel/'.$game->getId());
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testPlayACard(): void
+    {
+        $game = $this->createGame();
+        $me = $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('H9', 'C7', 'DK');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'none']);
+        self::assertResponseRedirects('/spiel/'.$game->getId());
+        $this->client->followRedirect();
+
+        self::assertSame(['C7', 'DK'], $this->hand($game, $me));
+        self::assertSelectorTextContains('.log', 'Anna legt Herz 9.');
+    }
+
+    public function testPlayAJackWithWish(): void
+    {
+        $game = $this->createGame();
+        $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('CJ', 'C7', 'DK');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'CJ|H', 'call' => 'none']);
+        $this->client->followRedirect();
+
+        self::assertSame(Suit::Hearts, $this->reload($game)->getMatch()->currentRound()?->state()->wish);
+        self::assertSelectorTextContains('.status', 'Wunsch: ♥ Herz');
+    }
+
+    public function testIllegalMoveShowsAMessage(): void
+    {
+        $game = $this->createGame();
+        $me = $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('S9', 'C7');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'S9', 'call' => 'none']);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('.flash', 'Regel PLAY-01');
+        self::assertSame(['S9', 'C7'], $this->hand($game, $me));
+    }
+
+    public function testDrawACard(): void
+    {
+        $game = $this->createGame();
+        $me = $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('S9');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->client->request('POST', '/spiel/'.$game->getId().'/ziehen');
+
+        self::assertCount(2, $this->hand($game, $me));
+    }
+
+    public function testBotMovesWhenAdvancing(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $this->arrange($game, static function (RoundState $state): void {
+            $state->current = $state->indexOf('bot-1');
+            $state->player('bot-1')->hand = Card::listFromCodes('H9', 'S8');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->client->request('POST', '/spiel/'.$game->getId().'/weiter');
+
+        self::assertSame(['S8'], $this->hand($game, 'bot-1'));
+    }
+
+    public function testTimeIsUp(): void
+    {
+        $game = $this->createGame();
+        $me = $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('H9');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        // A request before the deadline does nothing.
+        $this->client->request('POST', '/spiel/'.$game->getId().'/weiter');
+        self::assertCount(1, $this->hand($game, $me));
+
+        self::mockTime('+11 seconds');
+        $this->client->request('POST', '/spiel/'.$game->getId().'/weiter');
+        self::assertCount(2, $this->hand($game, $me));
+    }
+
+    public function testFinishedRoundShowsTheResult(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('HJ');
+            $state->player('bot-1')->hand = Card::listFromCodes('C10', 'SA');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'HJ|C', 'call' => 'maumau']);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('.result h2', 'Du gewinnst die Runde!');
+        self::assertSelectorTextContains('.result', 'Strafpunkte ×2');
+        self::assertSelectorTextContains('.result table', '42');
+        self::assertSelectorTextContains('.result .winner', 'Anna');
+    }
+
+    private function createGame(int $bots = 3): Game
+    {
+        $this->client->request('POST', '/spiel', [
+            'nickname' => 'Anna',
+            'bots' => $bots,
+            'mode' => 'single_round',
+            'scoreLimit' => 500,
+            'startPlayer' => 'rotate',
+            'timeLimit' => 10,
+        ]);
+        self::assertResponseRedirects();
+
+        $games = $this->entityManager()->getRepository(Game::class)->findAll();
+        self::assertCount(1, $games);
+
+        return $games[0];
+    }
+
+    /**
+     * Puts the round into a known state. By default the human player is on turn without open chain or wish.
+     *
+     * @param callable(RoundState, string): void $arrange
+     */
+    private function arrange(Game $game, callable $arrange): string
+    {
+        $game = $this->reload($game);
+        $me = $game->getSeats()[0]['id'];
+        $match = $game->getMatch();
+        $state = $match->currentRound()?->state();
+        self::assertNotNull($state);
+
+        $state->current = $state->indexOf($me);
+        $state->pendingDraw = 0;
+        $state->wish = null;
+        $state->startWishPending = false;
+        $state->skips = [];
+        $arrange($state, $me);
+
+        $game->storeMatch($match, new \DateTimeImmutable());
+        $game->setTurnDeadline(new \DateTimeImmutable('2026-12-10 12:00:10'));
+        $this->entityManager()->flush();
+        $this->entityManager()->clear();
+
+        return $me;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function hand(Game $game, string $playerId): array
+    {
+        $state = $this->reload($game)->getMatch()->currentRound()?->state();
+        self::assertNotNull($state);
+
+        return array_map(static fn (Card $card): string => $card->code(), $state->player($playerId)->hand);
+    }
+
+    private function reload(Game $game): Game
+    {
+        $this->entityManager()->clear();
+
+        return $this->entityManager()->find(Game::class, $game->getId()) ?? throw new \LogicException('The game is gone.');
+    }
+
+    private function entityManager(): EntityManagerInterface
+    {
+        return self::getContainer()->get(EntityManagerInterface::class);
+    }
+}

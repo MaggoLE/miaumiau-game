@@ -5,6 +5,7 @@ namespace App\Tests\Game\Round;
 use App\Game\Card\Card;
 use App\Game\Card\Deck;
 use App\Game\Card\Rank;
+use App\Game\Card\Suit;
 use App\Game\Round\Direction;
 use App\Game\Round\Round;
 use App\Game\Rule\RuleBook;
@@ -85,14 +86,46 @@ final class SetupTest extends RoundTestCase
         self::assertSame('b', self::dealWithStartCard(Rank::Ace)->currentPlayerId());
     }
 
-    #[TestDox('SETUP-04: a jack as start card makes no wish and blocks jacks (OP-1)')]
+    #[TestDox('JACK-05: with a jack as start card, the first player wishes a suit and has to serve it')]
     public function testStartCardJack(): void
     {
         $round = self::dealWithStartCard(Rank::Jack);
 
-        self::assertNull($round->state()->wish);
+        self::assertTrue($round->needsStartWish());
+        self::assertSame([], $round->legalPlays('a'));
+        $this->assertThrowsRule('JACK-05', static fn () => $round->draw('a'));
+        $this->assertThrowsRule('TURN-03', static fn () => $round->wishStartSuit('b', Suit::Hearts));
+
+        $round->wishStartSuit('a', Suit::Hearts);
+
+        self::assertFalse($round->needsStartWish());
+        self::assertSame(Suit::Hearts, $round->state()->wish);
         foreach ($round->legalPlays('a') as $cards) {
+            self::assertSame(Suit::Hearts, $cards[0]->suit);
             self::assertNotSame(Rank::Jack, $cards[0]->rank);
+        }
+    }
+
+    #[TestDox('JACK-05: when the time is up, the suit of the start jack is wished and the player draws')]
+    public function testStartCardJackTimeout(): void
+    {
+        $round = self::dealWithStartCard(Rank::Jack);
+        $jackSuit = $round->state()->topCard()->suit;
+
+        $round->timeout('a');
+
+        self::assertSame($jackSuit, $round->state()->wish);
+        self::assertSame(8, self::handSize($round, 'a'));
+        self::assertSame('b', $round->currentPlayerId());
+    }
+
+    private function assertThrowsRule(string $ruleId, callable $action): void
+    {
+        try {
+            $action();
+            self::fail('Expected an IllegalMove.');
+        } catch (\App\Game\Round\IllegalMove $e) {
+            self::assertSame($ruleId, $e->ruleId);
         }
     }
 

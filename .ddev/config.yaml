@@ -1,6 +1,6 @@
 name: miaumiau-game
 type: symfony
-docroot: ""
+docroot: public
 php_version: "8.6"
 webserver_type: nginx-fpm
 xdebug_enabled: false
@@ -305,3 +305,8 @@ corepack_enable: false
 ## Un-comment to consume async message.
 #    post-start:
 #    - exec: symfony run --daemon --watch=config,src,templates,vendor bin/console messenger:consume async -vv
+
+# The test environment uses the database db_test (see config/packages/doctrine.yaml).
+hooks:
+    post-start:
+        - exec: mysql -uroot -proot -hdb -e "CREATE DATABASE IF NOT EXISTS db_test; GRANT ALL ON db_test.* TO 'db'@'%';"

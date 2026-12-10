@@ -21,7 +21,14 @@ final class GameMatch
     /** @var list<RoundResult> */
     private array $results = [];
 
+    /** @var list<string>|null players of the tiebreak round (MATCH-03) */
+    private ?array $tiebreakPlayers = null;
+
+    private ?string $tiebreakWinner = null;
+
     private ?Round $round = null;
+
+    private bool $roundIsTiebreak = false;
 
     /**
      * @param list<string> $playerIds in seating order, clockwise
@@ -38,6 +45,14 @@ final class GameMatch
     public function currentRound(): ?Round
     {
         return $this->round;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function playerIds(): array
+    {
+        return $this->playerIds;
     }
 
     /**
@@ -64,21 +79,49 @@ final class GameMatch
         return array_values(array_diff($this->playerIds, $this->eliminated));
     }
 
+    /**
+     * @return list<string>
+     */
+    public function eliminatedPlayers(): array
+    {
+        return $this->eliminated;
+    }
+
+    /**
+     * MATCH-03: the players of the tiebreak round, or null when there is none.
+     *
+     * @return list<string>|null
+     */
+    public function tiebreakPlayers(): ?array
+    {
+        return null === $this->tiebreakPlayers ? null : array_values(array_intersect($this->tiebreakPlayers, $this->remainingPlayers()));
+    }
+
+    public function isTiebreakRound(): bool
+    {
+        return $this->roundIsTiebreak;
+    }
+
     public function startNextRound(): Round
     {
         if (null !== $this->round && !$this->round->isFinished()) {
             throw new \LogicException('The current round is not finished.');
         }
+        if (null !== $this->round && !$this->isCompleted($this->round)) {
+            throw new \LogicException('Complete the finished round first.');
+        }
         if ($this->isOver()) {
             throw new \LogicException('The match is over.');
         }
 
-        $players = $this->remainingPlayers();
+        $players = $this->tiebreakPlayers() ?? $this->remainingPlayers();
         // SETUP-05
         $startIndex = match ($this->settings->startPlayer) {
             StartPlayerMode::Rotate => \count($this->results) % \count($players),
             StartPlayerMode::Random => $this->randomizer->getInt(0, \count($players) - 1),
         };
+
+        $this->roundIsTiebreak = null !== $this->tiebreakPlayers;
 
         return $this->round = Round::deal($players, $startIndex, $this->rules, $this->randomizer);
     }
@@ -92,17 +135,31 @@ final class GameMatch
         if (\in_array($result, $this->results, true)) {
             return $result;
         }
+        $this->results[] = $result;
+
+        if ($this->roundIsTiebreak) {
+            // MATCH-03: the tiebreak decides the match, its points do not count.
+            $this->tiebreakWinner = $result->winnerId;
+
+            return $result;
+        }
 
         foreach ($result->penaltyPoints as $playerId => $points) {
             $this->totals[$playerId] += $points;
         }
-        $this->results[] = $result;
+
+        if (MatchMode::ScoreLimit === $this->settings->mode && $this->limitReached()) {
+            $leaders = $this->leaders();
+            if (\count($leaders) > 1) {
+                $this->tiebreakPlayers = $leaders;
+            }
+        }
 
         return $result;
     }
 
     /**
-     * ONLINE-03 and OP-4: a player who loses the connection is out of the match and loses it.
+     * ONLINE-03 and MATCH-02: a player who loses the connection is out of the match and loses it.
      */
     public function eliminate(string $playerId): void
     {
@@ -115,18 +172,21 @@ final class GameMatch
 
     public function isOver(): bool
     {
-        if (\count($this->remainingPlayers()) < 2) {
+        if (\count($this->remainingPlayers()) < 2 || null !== $this->tiebreakWinner) {
             return true;
+        }
+        if (null !== $this->tiebreakPlayers) {
+            return \count($this->tiebreakPlayers()) < 2;
         }
 
         return match ($this->settings->mode) {
             MatchMode::SingleRound => [] !== $this->results,
-            MatchMode::ScoreLimit => max(array_intersect_key($this->totals, array_flip($this->remainingPlayers()))) >= $this->settings->scoreLimit,
+            MatchMode::ScoreLimit => $this->limitReached(),
         };
     }
 
     /**
-     * MATCH-01 and OP-5: the remaining players with the fewest penalty points. Ties make several winners.
+     * MATCH-01 and MATCH-03: the remaining player with the fewest penalty points, or the tiebreak winner.
      *
      * @return list<string>
      */
@@ -135,10 +195,43 @@ final class GameMatch
         if (!$this->isOver()) {
             return [];
         }
+        if (null !== $this->tiebreakWinner) {
+            return [$this->tiebreakWinner];
+        }
+        if (null !== $this->tiebreakPlayers) {
+            return $this->tiebreakPlayers();
+        }
 
-        $totals = array_intersect_key($this->totals, array_flip($this->remainingPlayers()));
+        return $this->leaders();
+    }
+
+    private function isCompleted(Round $round): bool
+    {
+        return \in_array($round->result(), $this->results, true);
+    }
+
+    private function limitReached(): bool
+    {
+        return max($this->remainingTotals()) >= $this->settings->scoreLimit;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function leaders(): array
+    {
+        $totals = $this->remainingTotals();
         $lowest = min($totals);
 
-        return array_keys(array_filter($totals, static fn (int $points): bool => $points === $lowest));
+        // array_keys() turns numeric string keys into integers.
+        return array_map(strval(...), array_keys(array_filter($totals, static fn (int $points): bool => $points === $lowest)));
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function remainingTotals(): array
+    {
+        return array_intersect_key($this->totals, array_flip($this->remainingPlayers()));
     }
 }

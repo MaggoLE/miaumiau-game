@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Table;
+
+use App\Entity\Game;
+use App\Game\Bot\SimpleBot;
+use App\Game\Card\Suit;
+use App\Game\GameMatch\GameMatch;
+use App\Game\GameMatch\MatchSettings;
+use App\Game\Round\Play;
+use App\Game\Round\Round;
+use App\Game\Rule\RuleBook;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Random\Engine\Xoshiro256StarStar;
+use Random\Randomizer;
+
+/**
+ * Runs the moves of a game table and stores the result.
+ */
+final readonly class GameManager
+{
+    public const array BOT_NAMES = ['Minka', 'Felix', 'Mauzi', 'Tiger', 'Luna'];
+
+    /**
+     * A human move that arrives shortly after the deadline still counts, because of network delays.
+     */
+    private const int GRACE_SECONDS = 2;
+
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private ClockInterface $clock,
+        private EventDescriber $describer,
+    ) {
+    }
+
+    /**
+     * @return array{Game, string} the game and the player ID of the human player
+     */
+    public function createGameAgainstBots(string $nickname, int $botCount, MatchSettings $settings): array
+    {
+        $humanId = 'p-'.bin2hex(random_bytes(6));
+        $seats = [['id' => $humanId, 'name' => $nickname, 'bot' => false]];
+        foreach (\array_slice(self::BOT_NAMES, 0, $botCount) as $index => $name) {
+            $seats[] = ['id' => 'bot-'.($index + 1), 'name' => $name, 'bot' => true];
+        }
+
+        // The randomizer is stored with the match. Xoshiro256StarStar can be serialized, the default engine cannot.
+        $randomizer = new Randomizer(new Xoshiro256StarStar(random_bytes(32)));
+        $match = new GameMatch(array_column($seats, 'id'), $settings, RuleBook::standard(), $randomizer);
+        $match->startNextRound();
+
+        $game = new Game($seats, $match, $this->clock->now());
+        $this->finishMove($game);
+        $this->entityManager->persist($game);
+        $this->entityManager->flush();
+
+        return [$game, $humanId];
+    }
+
+    public function wishStartSuit(Game $game, string $playerId, Suit $suit): void
+    {
+        $this->humanMove($game, $playerId, static fn (Round $round) => $round->wishStartSuit($playerId, $suit));
+    }
+
+    public function play(Game $game, Play $play): void
+    {
+        $this->humanMove($game, (string) $play->playerId, static fn (Round $round) => $round->play($play));
+    }
+
+    public function draw(Game $game, string $playerId): void
+    {
+        $this->humanMove($game, $playerId, static fn (Round $round) => $round->draw($playerId));
+    }
+
+    /**
+     * Moves the game on by one step: a timeout when the time of a human player is up (ONLINE-02),
+     * otherwise one move of a bot. Returns false when there was nothing to do.
+     */
+    public function advance(Game $game): bool
+    {
+        $round = $this->runningRound($game);
+        if (null === $round) {
+            return false;
+        }
+
+        $playerId = $round->currentPlayerId();
+        if ($game->isBot($playerId)) {
+            $move = new SimpleBot(new Randomizer())->decide($round, $playerId);
+            match (true) {
+                null !== $move->startWish => $round->wishStartSuit($playerId, $move->startWish),
+                null !== $move->play => $round->play($move->play),
+                default => $round->draw($playerId),
+            };
+        } elseif (!$this->isExpired($game, 0)) {
+            return false;
+        } else {
+            $round->timeout($playerId);
+        }
+
+        $this->finishMove($game);
+        $this->entityManager->flush();
+
+        return true;
+    }
+
+    public function startNextRound(Game $game): void
+    {
+        $match = $game->getMatch();
+        if ($match->isOver() || !($match->currentRound()?->isFinished() ?? true)) {
+            return;
+        }
+
+        $match->startNextRound();
+        $this->finishMove($game);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @param \Closure(Round): void $move
+     *
+     * @throws TimeIsUp
+     */
+    private function humanMove(Game $game, string $playerId, \Closure $move): void
+    {
+        $round = $this->runningRound($game) ?? throw new \App\Game\Round\IllegalMove('END-01', 'The round is over.');
+
+        if ($round->currentPlayerId() === $playerId && $this->isExpired($game, self::GRACE_SECONDS)) {
+            $round->timeout($playerId);
+            $this->finishMove($game);
+            $this->entityManager->flush();
+
+            throw new TimeIsUp();
+        }
+
+        $move($round);
+        $this->finishMove($game);
+        $this->entityManager->flush();
+    }
+
+    private function runningRound(Game $game): ?Round
+    {
+        $round = $game->getMatch()->currentRound();
+
+        return null === $round || $round->isFinished() ? null : $round;
+    }
+
+    private function isExpired(Game $game, int $graceSeconds): bool
+    {
+        $deadline = $game->getTurnDeadline();
+
+        return null !== $deadline && $this->clock->now() >= $deadline->modify(\sprintf('+%d seconds', $graceSeconds));
+    }
+
+    /**
+     * Writes the log, completes a finished round and sets the deadline of the next human turn.
+     */
+    private function finishMove(Game $game): void
+    {
+        $match = $game->getMatch();
+        $round = $match->currentRound();
+        \assert(null !== $round);
+
+        $lines = [];
+        foreach ($round->releaseEvents() as $event) {
+            $line = $this->describer->describe($event, $game);
+            if (null !== $line) {
+                $lines[] = $line;
+            }
+        }
+        $game->appendLog($lines);
+
+        if ($round->isFinished()) {
+            $match->completeRound();
+        }
+
+        $now = $this->clock->now();
+        $humanOnTurn = !$round->isFinished() && !$game->isBot($round->currentPlayerId());
+        $game->setTurnDeadline($humanOnTurn ? $now->modify(\sprintf('+%d seconds', $match->settings->turnTimeLimit)) : null);
+        $game->storeMatch($match, $now);
+    }
+}

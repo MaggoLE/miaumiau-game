@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Table;
+
+use App\Entity\Game;
+use App\Game\Card\Card;
+use App\Game\Card\Rank;
+use App\Game\Card\Suit;
+use App\Game\GameMatch\MatchMode;
+use App\Game\Round\Direction;
+
+/**
+ * Prepares what one player sees at the table. Other players' hands are reduced to their size.
+ */
+final class TableView
+{
+    public const array SUIT_SYMBOLS = ['C' => '♣', 'S' => '♠', 'H' => '♥', 'D' => '♦'];
+    private const array RANK_SHORT = ['7' => '7', '8' => '8', '9' => '9', '10' => '10', 'J' => 'B', 'Q' => 'D', 'K' => 'K', 'A' => 'A'];
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function build(Game $game, string $viewerId): array
+    {
+        $match = $game->getMatch();
+        $round = $match->currentRound();
+        \assert(null !== $round);
+        $state = $round->state();
+        $result = $round->result();
+        $myTurn = !$round->isFinished() && $round->currentPlayerId() === $viewerId;
+
+        $seats = [];
+        foreach ($state->players as $player) {
+            $seats[] = [
+                'id' => $player->id,
+                'name' => $game->seatName($player->id),
+                'bot' => $game->isBot($player->id),
+                'me' => $player->id === $viewerId,
+                'cards' => $player->handSize(),
+                'current' => !$round->isFinished() && $round->currentPlayerId() === $player->id,
+                'active' => $player->active,
+                'total' => $match->totals()[$player->id] ?? 0,
+                'skips' => $state->skips[$player->id] ?? 0,
+            ];
+        }
+
+        return [
+            'gameId' => (string) $game->getId(),
+            'version' => $game->getVersion(),
+            'seats' => $seats,
+            'hand' => $this->hand($round->state()->player($viewerId)->hand, $myTurn && !$round->needsStartWish() ? $round->legalPlays($viewerId) : []),
+            'myTurn' => $myTurn,
+            'needsStartWish' => $myTurn && $round->needsStartWish(),
+            'botTurn' => !$round->isFinished() && $game->isBot($round->currentPlayerId()),
+            'currentName' => $round->isFinished() ? null : $game->seatName($round->currentPlayerId()),
+            'deadline' => $game->getTurnDeadline()?->format('Uv'),
+            'timeLimit' => $match->settings->turnTimeLimit,
+            'top' => $this->card($state->topCard()),
+            'drawPile' => \count($state->drawPile),
+            'pendingDraw' => $state->pendingDraw,
+            'wish' => null === $state->wish ? null : ['symbol' => self::SUIT_SYMBOLS[$state->wish->value], 'label' => $state->wish->label(), 'red' => $this->isRed($state->wish)],
+            'clockwise' => Direction::Clockwise === $state->direction,
+            'suits' => array_map(fn (Suit $suit): array => ['value' => $suit->value, 'symbol' => self::SUIT_SYMBOLS[$suit->value], 'label' => $suit->label(), 'red' => $this->isRed($suit)], Suit::cases()),
+            'log' => array_reverse($game->getLog()),
+            'result' => null === $result ? null : [
+                'winner' => $game->seatName($result->winnerId),
+                'iWon' => $result->winnerId === $viewerId,
+                'multiplier' => $result->multiplier,
+                'points' => array_map(
+                    fn (string $id): array => ['name' => $game->seatName((string) $id), 'points' => $result->penaltyPoints[$id], 'total' => $match->totals()[$id] ?? 0],
+                    array_map(strval(...), array_keys($result->penaltyPoints)),
+                ),
+            ],
+            'tiebreak' => $match->tiebreakPlayers() ? array_map($game->seatName(...), $match->tiebreakPlayers()) : null,
+            'isTiebreakRound' => $match->isTiebreakRound(),
+            'matchOver' => $match->isOver(),
+            'winners' => array_map($game->seatName(...), $match->winners()),
+            'scoreLimit' => MatchMode::ScoreLimit === $match->settings->mode ? $match->settings->scoreLimit : null,
+            'roundNumber' => \count($match->results()) + ($round->isFinished() ? 0 : 1),
+        ];
+    }
+
+    /**
+     * @param list<Card>       $hand
+     * @param list<list<Card>> $legalPlays
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function hand(array $hand, array $legalPlays): array
+    {
+        usort($hand, static fn (Card $a, Card $b): int => [$a->suit->value, $a->rank->strength()] <=> [$b->suit->value, $b->rank->strength()]);
+
+        $single = [];
+        $double = [];
+        foreach ($legalPlays as $cards) {
+            if (1 === \count($cards)) {
+                $single[$cards[0]->code()] = true;
+            } else {
+                $double[$cards[0]->code()] = true;
+            }
+        }
+
+        $view = [];
+        $seen = [];
+        foreach ($hand as $card) {
+            $code = $card->code();
+            $first = !isset($seen[$code]);
+            $seen[$code] = true;
+            $view[] = $this->card($card) + [
+                'playable' => isset($single[$code]),
+                // The double button is shown on the first of the two identical cards only.
+                'double' => $first && isset($double[$code]),
+                'jack' => $card->is(Rank::Jack),
+            ];
+        }
+
+        return $view;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function card(Card $card): array
+    {
+        return [
+            'code' => $card->code(),
+            'rank' => self::RANK_SHORT[$card->rank->value],
+            'symbol' => self::SUIT_SYMBOLS[$card->suit->value],
+            'red' => $this->isRed($card->suit),
+            'label' => $card->label(),
+        ];
+    }
+
+    private function isRed(Suit $suit): bool
+    {
+        return Suit::Hearts === $suit || Suit::Diamonds === $suit;
+    }
+}

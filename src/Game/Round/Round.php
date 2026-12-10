@@ -82,6 +82,28 @@ final class Round
     }
 
     /**
+     * JACK-05: the first player has to wish a suit before playing or drawing.
+     */
+    public function needsStartWish(): bool
+    {
+        return $this->state->startWishPending && !$this->state->isFinished();
+    }
+
+    public function wishStartSuit(string $playerId, Suit $suit): void
+    {
+        if (!$this->needsStartWish()) {
+            throw new IllegalMove('JACK-05', 'There is no start card jack to wish for.');
+        }
+        if ($playerId !== $this->currentPlayerId()) {
+            throw new IllegalMove('TURN-03', 'It is not this player\'s turn.');
+        }
+
+        $this->state->startWishPending = false;
+        $this->state->wish = $suit;
+        $this->record(RoundEvent::COLOR_WISHED, $playerId, ['suit' => $suit->value], 'JACK-05');
+    }
+
+    /**
      * Returns the events since the last call and clears them.
      *
      * @return list<RoundEvent>
@@ -104,6 +126,9 @@ final class Round
         }
         if (null === $play->playerId || $play->playerId !== $this->currentPlayerId()) {
             return new IllegalMove('TURN-03', 'It is not this player\'s turn.');
+        }
+        if ($this->state->startWishPending) {
+            return new IllegalMove('JACK-05', 'Wish a suit first.');
         }
         if (!$this->state->player($play->playerId)->holds($play->cards)) {
             return new IllegalMove('TURN-03', 'The player does not hold these cards.');
@@ -153,7 +178,7 @@ final class Round
         $this->record(RoundEvent::CARDS_PLAYED, $player->id, ['cards' => $this->codes($play->cards)]);
 
         $outcome = $this->rules->outcomeOf($play);
-        $this->applyOutcome($outcome);
+        $this->applyOutcome($outcome, $player->id);
         $this->handleCall($player, $play->call);
 
         if ($player->hasEmptyHand()) {
@@ -182,15 +207,21 @@ final class Round
         if ($playerId !== $this->currentPlayerId()) {
             throw new IllegalMove('TURN-03', 'It is not this player\'s turn.');
         }
+        if ($this->state->startWishPending) {
+            throw new IllegalMove('JACK-05', 'Wish a suit first.');
+        }
 
         $this->drawForCurrentPlayer();
     }
 
     /**
-     * ONLINE-02: when the time is up, the player draws.
+     * ONLINE-02: when the time is up, the player draws. A missing start wish becomes the suit of the jack (JACK-05).
      */
     public function timeout(string $playerId): void
     {
+        if ($this->needsStartWish() && $playerId === $this->currentPlayerId()) {
+            $this->wishStartSuit($playerId, $this->state->topCard()->suit);
+        }
         $this->draw($playerId);
     }
 
@@ -232,7 +263,8 @@ final class Round
         $top = $this->state->topCard();
         $this->record(RoundEvent::START_CARD, $this->currentPlayerId(), ['card' => $top->code()], 'SETUP-04');
 
-        // OP-1: a jack as start card makes no wish, because Play::startCard() has none.
+        // Play::startCard() has no wish. The first player wishes instead (JACK-05).
+        $this->state->startWishPending = $top->is(Rank::Jack);
         $outcome = $this->rules->outcomeOf(Play::startCard($top));
         $this->applyOutcome($outcome);
         if ($outcome->skips > 0) {
@@ -242,7 +274,7 @@ final class Round
         }
     }
 
-    private function applyOutcome(TurnOutcome $outcome): void
+    private function applyOutcome(TurnOutcome $outcome, ?string $playerId = null): void
     {
         if ($outcome->penalty > 0) {
             $this->state->pendingDraw += $outcome->penalty;
@@ -254,7 +286,7 @@ final class Round
         }
         if (null !== $outcome->wish) {
             $this->state->wish = $outcome->wish;
-            $this->record(RoundEvent::COLOR_WISHED, null, ['suit' => $outcome->wish->value], 'JACK-02');
+            $this->record(RoundEvent::COLOR_WISHED, $playerId, ['suit' => $outcome->wish->value], 'JACK-02');
         }
     }
 
@@ -294,11 +326,11 @@ final class Round
         $this->state->pendingDraw = 0;
         $this->drawCards($player, $penalty, 'CHAIN-04');
 
-        // END-02 and OP-3: when the chain ends, the first player who got rid of all cards wins.
+        // END-02 and END-03: when the chain ends, the first player who got rid of all cards wins.
         $finishers = array_filter($this->state->activePlayers(), static fn (PlayerState $p): bool => $p->hasEmptyHand());
         if ([] !== $finishers) {
             usort($finishers, static fn (PlayerState $a, PlayerState $b): int => ($a->reachedZeroAt ?? \PHP_INT_MAX) <=> ($b->reachedZeroAt ?? \PHP_INT_MAX));
-            $this->endRound($finishers[0]->id, 1, 'END-02');
+            $this->endRound($finishers[0]->id, 1, \count($finishers) > 1 ? 'END-03' : 'END-02');
 
             return;
         }

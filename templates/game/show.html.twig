@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Miaumiau: Spieltisch{% endblock %}
+
+{% block body %}
+    <turbo-frame id="table">
+        {{ include('game/_table.html.twig') }}
+    </turbo-frame>
+{% endblock %}

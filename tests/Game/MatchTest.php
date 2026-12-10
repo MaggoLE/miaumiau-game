@@ -67,7 +67,7 @@ final class MatchTest extends TestCase
         self::assertContains($round->currentPlayerId(), ['a', 'b', 'c']);
     }
 
-    #[TestDox('ONLINE-03: a player who leaves is out of the match and loses it (OP-4)')]
+    #[TestDox('MATCH-02: a player who leaves is out of the match and loses it')]
     public function testElimination(): void
     {
         $match = self::match(new MatchSettings(mode: MatchMode::ScoreLimit, scoreLimit: 10000));
@@ -77,6 +77,55 @@ final class MatchTest extends TestCase
 
         self::assertSame(['a', 'c'], $match->remainingPlayers());
         self::assertFalse($match->currentRound()?->state()->player('b')->active);
+        self::assertArrayNotHasKey('b', $match->currentRound()?->result()?->penaltyPoints ?? []);
+    }
+
+    #[TestDox('MATCH-03: a tie for the fewest penalty points leads to a tiebreak round of the tied players')]
+    public function testTiebreak(): void
+    {
+        $match = new GameMatch(['a', 'b', 'c'], new MatchSettings(mode: MatchMode::ScoreLimit, scoreLimit: 20), RuleBook::standard(), new Randomizer(new Xoshiro256StarStar(5)));
+
+        // Round 1: a wins, b and c have 10 points each.
+        self::finishRoundWith($match, winner: 'a', hands: ['a' => ['H9'], 'b' => ['C10'], 'c' => ['D10']]);
+        self::assertFalse($match->isOver());
+
+        // Round 2: b wins, a has 10 and c has 20 points in total. a and b are tied.
+        self::finishRoundWith($match, winner: 'b', hands: ['a' => ['C10'], 'b' => ['H9'], 'c' => ['D10']]);
+        self::assertSame(['a' => 10, 'b' => 10, 'c' => 20], $match->totals());
+        self::assertFalse($match->isOver());
+        self::assertSame(['a', 'b'], $match->tiebreakPlayers());
+
+        $round = $match->startNextRound();
+        self::assertTrue($match->isTiebreakRound());
+        self::assertSame(['a', 'b'], array_map(static fn ($p): string => $p->id, $round->state()->players));
+
+        Autoplay::finish($round, new Randomizer(new Xoshiro256StarStar(9)));
+        $result = $match->completeRound();
+
+        self::assertTrue($match->isOver());
+        self::assertSame([$result->winnerId], $match->winners());
+        self::assertSame(['a' => 10, 'b' => 10, 'c' => 20], $match->totals());
+    }
+
+    /**
+     * @param array<string, list<string>> $hands
+     */
+    private static function finishRoundWith(GameMatch $match, string $winner, array $hands): void
+    {
+        $round = $match->startNextRound();
+        $state = $round->state();
+        foreach ($state->players as $player) {
+            $player->hand = \App\Game\Card\Card::listFromCodes(...$hands[$player->id]);
+        }
+        $state->discardPile = [\App\Game\Card\Card::fromCode('H10')];
+        $state->current = $state->indexOf($winner);
+        $state->pendingDraw = 0;
+        $state->wish = null;
+        $state->startWishPending = false;
+        $state->skips = [];
+
+        $round->play(new \App\Game\Round\Play($winner, [\App\Game\Card\Card::fromCode('H9')], call: \App\Game\Round\Call::MauMau));
+        $match->completeRound();
     }
 
     #[TestDox('ONLINE-04: when only one player is left, the match is over and that player wins')]

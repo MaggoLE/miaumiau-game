@@ -1,0 +1,11 @@
+{% macro face(card, extraClass = '') %}
+    <span class="card {{ card.red ? 'red' : 'black' }} {{ extraClass }}" title="{{ card.label }}">
+        <span class="corner top">{{ card.rank }}<br>{{ card.symbol }}</span>
+        <span class="pip">{{ card.symbol }}</span>
+        <span class="corner bottom">{{ card.rank }}<br>{{ card.symbol }}</span>
+    </span>
+{% endmacro %}
+
+{% macro back(extraClass = '') %}
+    <span class="card back {{ extraClass }}"></span>
+{% endmacro %}

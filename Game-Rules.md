@@ -57,7 +57,7 @@ Verbindliches Regelwerk für Miaumiau, eine Mau-Mau-Variante. Regel-Engine und T
 - **SETUP-01 – Karten:** Gespielt wird mit 2 Skatblättern im französischen Blatt, also 2 × 32 = **64 Karten**. Farben: Kreuz, Pik, Herz, Karo. Werte: 7, 8, 9, 10, Bube, Dame, König, As.
 - **SETUP-02 – Spieleranzahl:** 2 bis 6 Spieler. Menschen und Bots können gemischt werden.
 - **SETUP-03 – Austeilen:** Die 64 Karten werden gemischt. Jeder Spieler erhält **7 Karten**.
-- **SETUP-04 – Startkarte:** Die oberste Karte des Ziehstapels wird offen auf den Ablagestapel gelegt. Ist sie eine Sonderkarte, **wirkt sie auf den ersten Spieler**, als hätte sie jemand gelegt (7/8 → Ziehkette, 9 → Richtungswechsel, As → Aussetzen). Zum Buben als Startkarte siehe [Offene Punkte](#12-offene-punkte).
+- **SETUP-04 – Startkarte:** Die oberste Karte des Ziehstapels wird offen auf den Ablagestapel gelegt. Ist sie eine Sonderkarte, **wirkt sie auf den ersten Spieler**, als hätte sie jemand gelegt (7/8 → Ziehkette, 9 → Richtungswechsel, As → Aussetzen). Zum Buben als Startkarte siehe `JACK-05`.
 - **SETUP-05 – Startspieler:** Wird über `cfg.start_player` bestimmt: reihum von Runde zu Runde oder zufällig.
 - **SETUP-06 – Kartenwertigkeit:** 7 < 8 < 9 < 10 < Bube < Dame < König < As. Wird aktuell von keiner Regel verwendet und dient als Referenz.
 
@@ -120,12 +120,13 @@ Verbindliches Regelwerk für Miaumiau, eine Mau-Mau-Variante. Regel-Engine und T
 - **JACK-02 – Farbwunsch:** Wer einen Buben legt, wünscht sich eine Farbe (Kreuz, Pik, Herz, Karo). Die Farbe des eigenen Buben ist erlaubt.
 - **JACK-03 – Wunsch erfüllen:** Der nächste Spieler muss eine Karte der gewünschten Farbe legen. Kann oder will er nicht, zieht er 1 Karte (`DRAW-01`/`DRAW-02`) und der Wunsch geht an den nächsten Spieler weiter. Der Wunsch gilt, **bis ihn jemand bedient**.
 - **JACK-04 – „Bube auf Bube stinkt“:** Ein Bube darf nie auf einen Buben gelegt werden, den ein **anderer** Spieler gelegt hat. Solange ein Bube oben liegt, darf also niemand einen Buben legen, auch nicht in der gewünschten Farbe. Ausnahme: das eigene Doppel aus zwei Buben (`PLAY-03`).
+- **JACK-05 – Bube als Startkarte:** Ist die Startkarte ein Bube, wünscht sich der **erste Spieler** zu Beginn seines Zuges eine Farbe. Für diesen Wunsch gilt `JACK-03`, schon für den ersten Spieler selbst. Läuft beim ersten Spieler die Zeit ab (`ONLINE-02`), gilt die Farbe des Buben als gewünscht.
 
 ## 6. Ansagen (`CALL`)
 
 Online werden Ansagen per Button gemacht. Der Button wird **vor dem Bestätigen des Zuges** gedrückt und gehört zum Zug.
 
-- **CALL-01 – „Mau“:** Wer nach seinem Zug nur noch **1 Karte** auf der Hand hat, muss „Mau“ sagen. Vergessen: **1 Strafkarte** (siehe [Offene Punkte](#12-offene-punkte)).
+- **CALL-01 – „Mau“:** Wer nach seinem Zug nur noch **1 Karte** auf der Hand hat, muss „Mau“ sagen. Vergessen: **1 Strafkarte**.
 - **CALL-02 – „Mau Mau“:** Wer seine letzte Karte bzw. sein letztes Doppel legt, muss „Mau Mau“ sagen. Vergessen: **1 Strafkarte**, und die Runde geht weiter.
 - **CALL-03 – Falsche Ansage:** Wer „Mau“ oder „Mau Mau“ sagt, obwohl es nicht zutrifft, zieht **3 Strafkarten**.
 
@@ -135,6 +136,7 @@ Online werden Ansagen per Button gemacht. Der Button wird **vor dem Bestätigen 
 - **END-02 – Ende mit 7 oder 8:** Endet ein Spieler mit einer 7 oder 8, läuft die Ziehkette ganz normal weiter (`CHAIN`):
   - Endet die Kette bei einem **anderen** Spieler, zieht dieser die Karten. Danach endet die Runde. Die gezogenen Karten zählen bei der Wertung mit.
   - Läuft die Kette **zurück zum Finisher**, zieht er die Karten und die Runde geht ganz normal weiter. Die Ende-Regeln gelten erst wieder beim nächsten echten Rundenende.
+- **END-03 – Mehrere Spieler ohne Karten:** Verlängert ein Spieler die Ziehkette mit seiner letzten Karte, gilt für ihn ebenfalls `END-02`. Sobald die Kette gezogen ist, gewinnt unter den Spielern ohne Karten der, der **zuerst** keine Karten mehr hatte.
 
 ## 8. Strafpunkte (`SCORE`)
 
@@ -160,6 +162,8 @@ Online werden Ansagen per Button gemacht. Der Button wird **vor dem Bestätigen 
 - **MATCH-01 – Modus:** Vor Spielbeginn wird `cfg.match_mode` festgelegt:
   - **Einzelrunde:** Die Partie besteht aus einer Runde.
   - **Punktgrenze:** Es werden Runden gespielt und Strafpunkte addiert, bis ein Spieler `cfg.score_limit` erreicht. Gewinner der Partie ist, wer dann die **wenigsten** Strafpunkte hat.
+- **MATCH-02 – Ausgeschiedene Spieler:** Wer ausscheidet (`ONLINE-03`), verliert die Partie und erscheint nicht mehr in der Wertung.
+- **MATCH-03 – Entscheidungsrunde:** Haben am Ende einer Partie mit Punktgrenze mehrere Spieler gleich wenige Strafpunkte, spielen nur diese Spieler eine **Entscheidungsrunde**. Wer sie gewinnt, gewinnt die Partie. Die Strafpunkte der Entscheidungsrunde zählen nicht zum Punktestand.
 
 ## 10. Online (`ONLINE`)
 
@@ -183,15 +187,10 @@ Einstellungen werden beim Anlegen einer Partie festgelegt und gelten dann für d
 
 ## 12. Offene Punkte
 
-Diese Fragen sind noch nicht geklärt. Bis dahin gilt der jeweilige **Vorschlag**.
+Derzeit gibt es keine offenen Punkte. Neue Fragen kommen in diese Tabelle, mit einem **Vorschlag**, der bis zur Klärung gilt.
 
 | Nr.  | Frage | Vorschlag |
 |------|-------|-----------|
-| OP-1 | Ist die **Startkarte ein Bube**: Gibt es einen Farbwunsch, und wer wünscht? | Kein Wunsch. Der erste Spieler darf jede Karte legen, außer einem Buben (`JACK-04`). |
-| OP-2 | Strafe für ein **vergessenes „Mau“**? | 1 Strafkarte, wie bei „Mau Mau“. |
-| OP-3 | Ein Spieler **verlängert eine Ziehkette mit seiner letzten Karte**, während der Finisher noch auf die Kette wartet. Wer gewinnt? | Für jeden, der mit 7 oder 8 auf 0 Karten kommt, gilt `END-02`. Gewinner ist, wer nach Ende der Kette als Einziger 0 Karten hat. Haben das mehrere, gewinnt, wer zuerst auf 0 kam. |
-| OP-4 | Wie wird ein **ausgeschiedener Spieler** (`ONLINE-03`) bei der Wertung bzw. in der Partie behandelt? | Er verliert die Partie und erscheint nicht in der Wertung. |
-| OP-5 | Was gilt bei **Gleichstand** an Strafpunkten am Ende einer Partie mit Punktgrenze? | Mehrere Gewinner. |
 
 ## 13. Neue Regel hinzufügen
 
@@ -230,3 +229,4 @@ ddev exec php bin/phpunit --testdox
 |------------|----------|
 | 2026-12-10 | Erste strukturierte Fassung aus der ursprünglichen Regelliste und den Klarstellungen im Chat. |
 | 2026-12-10 | Regel-Engine umgesetzt, alle Regeln mit Tests. Abschnitt „Umsetzung im Code“ ergänzt. |
+| 2026-12-10 | Offene Punkte entschieden: `JACK-05` (Bube als Startkarte, statt Vorschlag OP-1), `CALL-01` (OP-2), `END-03` (OP-3), `MATCH-02` (OP-4), `MATCH-03` (Entscheidungsrunde, statt Vorschlag OP-5). |

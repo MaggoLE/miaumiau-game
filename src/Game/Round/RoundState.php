@@ -17,6 +17,7 @@ final class RoundState
      * @param list<Card>        $drawPile
      * @param list<Card>        $discardPile
      * @param array<string, int> $skips       turns each player still has to skip (SKIP-02)
+     * @param bool               $startWishPending the first player still has to wish a suit (JACK-05)
      */
     public function __construct(
         public array $players,
@@ -29,6 +30,7 @@ final class RoundState
         public ?RoundResult $result = null,
         public int $zeroSequence = 0,
         public array $skips = [],
+        public bool $startWishPending = false,
     ) {
     }
 

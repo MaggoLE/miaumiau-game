@@ -20,6 +20,9 @@ final class Autoplay
     {
         for ($move = 0; $move < $maxMoves && !$round->isFinished(); ++$move) {
             $playerId = $round->currentPlayerId();
+            if ($round->needsStartWish()) {
+                $round->wishStartSuit($playerId, $randomizer->shuffleArray(Suit::cases())[0]);
+            }
             $plays = $round->legalPlays($playerId);
 
             if ([] === $plays) {

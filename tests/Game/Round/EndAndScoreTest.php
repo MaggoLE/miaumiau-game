@@ -54,7 +54,7 @@ final class EndAndScoreTest extends RoundTestCase
         self::assertSame('b', $round->currentPlayerId());
     }
 
-    #[TestDox('END-02: when two players reach 0 cards in one chain, the first one wins (OP-3)')]
+    #[TestDox('END-03: when two players reach 0 cards in one chain, the first one wins')]
     public function testTwoFinishersInOneChain(): void
     {
         $round = self::round(['a' => ['H7'], 'b' => ['C7'], 'c' => ['DQ']], ['H10']);
