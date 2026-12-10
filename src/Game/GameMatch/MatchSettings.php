@@ -14,7 +14,7 @@ final readonly class MatchSettings
         public MatchMode $mode = MatchMode::SingleRound,
         public int $scoreLimit = 500,
         /** Seconds per turn, or null when turns have no time limit (ONLINE-01) */
-        public ?int $turnTimeLimit = 30,
+        public ?int $turnTimeLimit = null,
     ) {
         if ($scoreLimit < 1) {
             throw new \InvalidArgumentException('cfg.score_limit must be at least 1.');

@@ -15,9 +15,12 @@ final class HomeController extends AbstractController
     #[Route('/', name: 'home', methods: ['GET'])]
     public function index(Request $request): Response
     {
+        $session = $request->getSession();
+
         return $this->render('home/index.html.twig', [
-            'nickname' => $request->getSession()->get('nickname', ''),
-            'botNames' => GameManager::BOT_NAMES,
+            'nickname' => $session->get('nickname', ''),
+            'botNames' => $session->get('botNames', []) + NewGameRequest::DEFAULT_BOT_NAMES,
+            'botCount' => $session->get('botCount', 2),
             'timeLimits' => NewGameRequest::TIME_LIMITS,
         ]);
     }
@@ -25,10 +28,14 @@ final class HomeController extends AbstractController
     #[Route('/spiel', name: 'game_create', methods: ['POST'])]
     public function create(#[MapRequestPayload] NewGameRequest $data, Request $request, GameManager $manager): Response
     {
-        [$game, $playerId] = $manager->createGameAgainstBots(trim($data->nickname), $data->bots, $data->settings());
+        $botNames = $data->botNames();
+        [$game, $playerId] = $manager->createGameAgainstBots(trim($data->nickname), $botNames, $data->settings());
 
+        // The form remembers the last choices.
         $session = $request->getSession();
         $session->set('nickname', trim($data->nickname));
+        $session->set('botCount', $data->bots);
+        $session->set('botNames', $botNames);
         $session->set('players', [...$session->get('players', []), (string) $game->getId() => $playerId]);
 
         return $this->redirectToRoute('game_show', ['id' => $game->getId()], Response::HTTP_SEE_OTHER);

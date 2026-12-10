@@ -8,10 +8,10 @@ use PHPUnit\Framework\Attributes\TestDox;
 
 final class OnlineTest extends RoundTestCase
 {
-    #[TestDox('ONLINE-01: the turn time limit is 30 seconds by default, at most 60 seconds, or off')]
+    #[TestDox('ONLINE-01: the turn time limit is off by default, or at most 60 seconds')]
     public function testTimeLimit(): void
     {
-        self::assertSame(30, new MatchSettings()->turnTimeLimit);
+        self::assertNull(new MatchSettings()->turnTimeLimit);
         self::assertSame(60, new MatchSettings(turnTimeLimit: 60)->turnTimeLimit);
         self::assertNull(new MatchSettings(turnTimeLimit: null)->turnTimeLimit);
 

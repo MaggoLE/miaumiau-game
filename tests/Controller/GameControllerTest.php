@@ -33,6 +33,28 @@ final class GameControllerTest extends WebTestCase
         self::assertSelectorExists('form input[name=nickname]');
     }
 
+    public function testFormDefaults(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+
+        self::assertSame('2', $crawler->filter('select[name=bots] option[selected]')->attr('value'));
+        self::assertSame('0', $crawler->filter('select[name=timeLimit] option[selected]')->attr('value'));
+        self::assertCount(5, $crawler->filter('input[name="botNames[]"]'));
+        self::assertSame('Minka', $crawler->filter('input[name="botNames[]"]')->first()->attr('value'));
+    }
+
+    public function testBotNamesCanBeChosen(): void
+    {
+        $game = $this->createGame(bots: 3, botNames: ['Garfield', '', 'Tom', 'Unused']);
+
+        self::assertSame(['Anna', 'Garfield', 'Felix', 'Tom'], array_column($game->getSeats(), 'name'));
+
+        // The form remembers the names for the next game.
+        $crawler = $this->client->request('GET', '/');
+        self::assertSame('Garfield', $crawler->filter('input[name="botNames[]"]')->first()->attr('value'));
+        self::assertSame('3', $crawler->filter('select[name=bots] option[selected]')->attr('value'));
+    }
+
     public function testCreateGame(): void
     {
         $game = $this->createGame(bots: 2);
@@ -202,7 +224,10 @@ final class GameControllerTest extends WebTestCase
         self::assertSelectorNotExists('.seat-cards.revealed');
     }
 
-    private function createGame(int $bots = 3, int $timeLimit = 10): Game
+    /**
+     * @param list<string> $botNames
+     */
+    private function createGame(int $bots = 3, int $timeLimit = 10, array $botNames = []): Game
     {
         $this->client->request('POST', '/spiel', [
             'nickname' => 'Anna',
@@ -211,6 +236,7 @@ final class GameControllerTest extends WebTestCase
             'scoreLimit' => 500,
             'startPlayer' => 'rotate',
             'timeLimit' => $timeLimit,
+            'botNames' => $botNames,
         ]);
         self::assertResponseRedirects();
 

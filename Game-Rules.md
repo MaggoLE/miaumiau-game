@@ -181,7 +181,7 @@ Online werden Ansagen per Button gemacht. Der Button wird **vor dem Bestätigen 
 | `cfg.start_player`    | `rotate`, `random`             | `rotate`     | `SETUP-05`  |
 | `cfg.match_mode`      | `single_round`, `score_limit`  | `single_round` | `MATCH-01` |
 | `cfg.score_limit`     | Strafpunkte, z. B. 500         | 500          | `MATCH-01`  |
-| `cfg.turn_time_limit` | Sekunden, höchstens 60, oder aus | 30         | `ONLINE-01` |
+| `cfg.turn_time_limit` | Sekunden, höchstens 60, oder aus | aus        | `ONLINE-01` |
 
 Einstellungen werden beim Anlegen einer Partie festgelegt und gelten dann für die ganze Partie.
 
@@ -231,3 +231,4 @@ ddev exec php bin/phpunit --testdox
 | 2026-12-10 | Regel-Engine umgesetzt, alle Regeln mit Tests. Abschnitt „Umsetzung im Code“ ergänzt. |
 | 2026-12-10 | Offene Punkte entschieden: `JACK-05` (Bube als Startkarte, statt Vorschlag OP-1), `CALL-01` (OP-2), `END-03` (OP-3), `MATCH-02` (OP-4), `MATCH-03` (Entscheidungsrunde, statt Vorschlag OP-5). |
 | 2026-12-10 | `ONLINE-01`: Zeitlimit bis 60 Sekunden oder aus, Standard 30 Sekunden (vorher höchstens 10 Sekunden). |
+| 2026-12-10 | `cfg.turn_time_limit`: Standard ist jetzt „aus“ (vorher 30 Sekunden). |

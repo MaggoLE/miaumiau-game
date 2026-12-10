@@ -20,8 +20,6 @@ use Random\Randomizer;
  */
 final readonly class GameManager
 {
-    public const array BOT_NAMES = ['Minka', 'Felix', 'Mauzi', 'Tiger', 'Luna'];
-
     /**
      * A human move that arrives shortly after the deadline still counts, because of network delays.
      */
@@ -35,13 +33,15 @@ final readonly class GameManager
     }
 
     /**
+     * @param list<string> $botNames one name per bot
+     *
      * @return array{Game, string} the game and the player ID of the human player
      */
-    public function createGameAgainstBots(string $nickname, int $botCount, MatchSettings $settings): array
+    public function createGameAgainstBots(string $nickname, array $botNames, MatchSettings $settings): array
     {
         $humanId = 'p-'.bin2hex(random_bytes(6));
         $seats = [['id' => $humanId, 'name' => $nickname, 'bot' => false]];
-        foreach (\array_slice(self::BOT_NAMES, 0, $botCount) as $index => $name) {
+        foreach ($botNames as $index => $name) {
             $seats[] = ['id' => 'bot-'.($index + 1), 'name' => $name, 'bot' => true];
         }
 

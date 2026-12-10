@@ -5,20 +5,31 @@
     <h1>Neues Spiel gegen Bots</h1>
     <p class="muted">Mau Mau mit zwei Decks, Ziehketten, Doppeln und Strafpunkten. Die Regeln stehen in <code>Game-Rules.md</code>.</p>
 
-    <form method="post" action="{{ path('game_create') }}" class="new-game">
+    <form method="post" action="{{ path('game_create') }}" class="new-game" data-controller="new-game">
         <label>
             Dein Nickname
             <input type="text" name="nickname" value="{{ nickname }}" maxlength="20" required autofocus>
         </label>
 
-        <label>
-            Anzahl Bots
-            <select name="bots">
-                {% for count in 1..5 %}
-                    <option value="{{ count }}" {{ count == 3 ? 'selected' }}>{{ count }} ({{ botNames|slice(0, count)|join(', ') }})</option>
+        <fieldset>
+            <legend>Bots</legend>
+            <label>
+                Anzahl
+                <select name="bots" data-new-game-target="count" data-action="new-game#showNames">
+                    {% for count in 1..5 %}
+                        <option value="{{ count }}" {{ count == botCount ? 'selected' }}>{{ count }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="bot-names">
+                {% for name in botNames|slice(0, 5) %}
+                    <label data-new-game-target="name">
+                        Name von Bot {{ loop.index }}
+                        <input type="text" name="botNames[]" value="{{ name }}" maxlength="20" placeholder="{{ name }}">
+                    </label>
                 {% endfor %}
-            </select>
-        </label>
+            </div>
+        </fieldset>
 
         <fieldset>
             <legend>Partie</legend>
@@ -40,7 +51,7 @@
             Zeit pro Zug
             <select name="timeLimit">
                 {% for seconds in timeLimits %}
-                    <option value="{{ seconds }}" {{ seconds == 30 ? 'selected' }}>{{ seconds == 0 ? 'Aus, kein Zeitlimit' : seconds ~ ' Sekunden' }}</option>
+                    <option value="{{ seconds }}" {{ seconds == 0 ? 'selected' }}>{{ seconds == 0 ? 'Aus, kein Zeitlimit' : seconds ~ ' Sekunden' }}</option>
                 {% endfor %}
             </select>
         </label>
