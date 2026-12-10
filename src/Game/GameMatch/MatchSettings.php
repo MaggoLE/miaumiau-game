@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Game\GameMatch;
+
+/**
+ * The cfg.* values of Game-Rules.md, chosen when a match is created.
+ */
+final readonly class MatchSettings
+{
+    public const int MAX_TURN_TIME_LIMIT = 10;
+
+    public function __construct(
+        public StartPlayerMode $startPlayer = StartPlayerMode::Rotate,
+        public MatchMode $mode = MatchMode::SingleRound,
+        public int $scoreLimit = 500,
+        public int $turnTimeLimit = self::MAX_TURN_TIME_LIMIT,
+    ) {
+        if ($scoreLimit < 1) {
+            throw new \InvalidArgumentException('cfg.score_limit must be at least 1.');
+        }
+        if ($turnTimeLimit < 1 || $turnTimeLimit > self::MAX_TURN_TIME_LIMIT) {
+            throw new \InvalidArgumentException(\sprintf('cfg.turn_time_limit must be between 1 and %d seconds.', self::MAX_TURN_TIME_LIMIT));
+        }
+    }
+}

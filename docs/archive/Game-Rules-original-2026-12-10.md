@@ -1,0 +1,34 @@
+- Ziel des Spiels: Alle Karten von der Hand spielen. Wer als erstes alle Karten abgespielt hat, sagt Mau Mau und hat gewonnen
+- Es wird mit klassischen Skatkarten (französisches Blatt) gespielt
+- Anstatt einem Deck, werden 2 verwendet (2 x 32 Karten (7,8,9,10,Bube,Dame,König,As)) => 64 Karten
+- Jeder Spieler erhält zu Beginn 7 Karten aus den gemischten 64 Karten auf die Hand
+- Gespielt wird im Uhrzeigersinn
+- Legt einer Spieler eine 7, muss der nächste Spieler 3 Karten ziehen, außer er kann "verlängern" und ebenfalls eine 7 oder eine 8 mit der selben Farbe (Kreuz 7 wird gelegt, Kreuz acht verlängern) spielen. Das geht so lange, bis kein Spieler mehr legen kann. Dieser muss dann ziehen
+- Legt ein Spieler eine 8, muss der nächste Spieler 1 Karte ziehen, außer er kann "verlängern" und ebenfalls eine 8 (+1) oder eine 7 selben Farbe (+3) legen. Das geht so lange, bis kein Spieler mehr legen kann. Dieser muss dann ziehen
+- Legt ein Spieler eine 9, wird die Spielrichtung gewechselt
+- Legt ein Spieler ein As, muss der nächste Spieler aussetzen
+- Legt ein Spieler zwei Ässe der selben Farbe (z.Bsp. As Herz), müssen die nächsten beiden Spieler in der aktuellen Reihenfolge aussetzen
+- Hat man zwei Karten des selben Werts und der selben Farbe auf der Hand, kann man beide gleichzeitig ablegen (z.Bsp. Herz 7 + Herz 7)
+- Liegt eine Karte auf dem Ablagestapel darf der nächste Spieler nicht die gleiche Karte ablegen (Kreuz Dame 10 auf Kreuz Dame 10 zum Beispiel)
+- Mit dem Buben darf der Spieler sich eine Farbe wünschen (Karo, Herz Pik, Kreuz), die der nächste Spieler bedienen muss, sofern er kann.
+- Kann ein Spieler nicht legen, weil er keine passende Karte hat, muss er eine ziehen
+- Ist der Stapel leer, wird der Ablagestapel gemischt und als neuer Stapel verwendet
+- Wenn ein Spieler seine letzte Karte ablegt und dabei nicht "Mau Mau" sagt, muss er eine Strafekarte ziehen
+- Bube auf Bube stinkt -> Es darf nie ein Bube direkt auf einen anderen Buben gelegt werden
+- Legt ein Spieler seine letzte Karte ab, ist das Spiel sofort beendet und die restlichen Spieler zählen die Punkte ihrer Handkarten.
+- Legt ein Spieler seine letzte Karte ab und das ist ein Bube, müssen die restlichen Spieler ihre Punkte Mal zwei rechnen
+- Legt ein Spieler seine letzten 2 Karten ab und diese sind beide Buben (2x Herzbube, 2x Karo Bube, etc.), müssen die restlichen Spieler ihre Punkte Mal vier rechnen
+- Beendet ein Spieler das Spiel mit einer 7 oder einer 8 muss der nächste Spieler die entsprechende Anzahl Karten ziehen (7 = 3 Karten, 8 = 1 Karte), außer er kann "verlängern". Das geht dann so lange bis der nächste Spieler nicht mehr legen kann. Wenn das der Spieler ist, der das Spiel beendet hat, muss er die entsprechende Anzahl der Karten ziehen und das Spiel geht weiter und ist nicht beendet
+
+Kartenwertigkeit:
+- 7 < 8 < 9 < 10 < Bube < Dame < König < As
+
+- Einzelwerte beim Auszählen am Ende:
+  - 7 = 7
+  - 8 = 8
+  - 9 = 9
+  - 10 = 10
+  - Bube = 20
+  - Dame = 10
+  - König = 10
+  - As = 11
