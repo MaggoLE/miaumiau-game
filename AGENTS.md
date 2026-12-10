@@ -4,6 +4,36 @@ This is a Symfony application. `composer.json` gives the versions of Symfony and
 PHP. `symfony.lock` lists the recipes that ran. Check both before you assume
 that a package is installed.
 
+## Project: Miaumiau
+
+- The local environment is DDEV, not the Symfony CLI. Run commands with
+  `ddev exec`, for example `ddev exec php bin/phpunit`.
+- After a schema change, run the migrations for both databases: without and
+  with `--env=test` (database `db_test`).
+- Code, comments, commit messages and docs are in English. The game interface
+  and `Game-Rules.md` are in German. Talk to the user in German.
+- `Game-Rules.md` is the source of the rules. A rule change starts there, with
+  a rule ID, and needs a test whose `#[TestDox]` starts with that ID. An unclear
+  rule goes to "Offene Punkte" with a proposal. Ask the user instead of guessing.
+- `src/Game/` is plain PHP and must not use Symfony.
+- A game is stored as a serialized `GameMatch`. A property added to a class of
+  `src/Game/` is uninitialized in games stored before the change: default
+  values of constructor parameters do not apply on unserialize. Handle the
+  missing value, or only read it where old games cannot reach it.
+- Tests that move the clock with `mockTime()` play without a turn time limit,
+  or the move becomes a timeout.
+- Browser checks: run `ddev mutagen sync` first. The in-app browser blocks
+  `*.ddev.site`, so use `http://127.0.0.1:<port>`, where `ddev describe` shows
+  the port. The port changes after each restart.
+
+### Workflow
+
+- Never commit without asking the user first.
+- Every change that a player or developer notices gets an entry under
+  `Unreleased` in `CHANGELOG.md`, in the same change. Keep `README.md` and
+  `docs/` up to date.
+- Releases follow Semantic Versioning, see `docs/development.md`.
+
 ## Installing packages
 
 Before writing infrastructure code or adding a third-party library, check

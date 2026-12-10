@@ -85,8 +85,12 @@ ddev exec php bin/console doctrine:schema:validate
    to `settings()`.
 4. Add the field to `templates/home/index.html.twig`.
 
-A new property in `MatchSettings` must have a default value. Games that are
-already stored were serialized without this property.
+Games are stored as serialized objects. In a game stored before the change,
+the new property of `MatchSettings` is uninitialized: the default value of a
+constructor parameter does not apply on unserialize, and reading the property
+throws an `Error`. Handle the missing value, or only read the property where
+old games cannot reach it. `roundCount`, for example, is only read in the mode
+`round_count`, which old games cannot have.
 
 ## Change log
 

@@ -8,6 +8,16 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ## [Unreleased]
 
+### Added
+
+- Project section in `AGENTS.md`: DDEV commands, languages, rule book, stored
+  games, test and browser notes, workflow.
+
+### Fixed
+
+- `docs/development.md` explains that a new property of a stored class is
+  uninitialized in old games. A default value of the constructor does not help.
+
 ## [0.1.0] - 2026-12-10
 
 First version: a guest plays against bots in the browser.
