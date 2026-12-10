@@ -8,11 +8,14 @@ export default class extends Controller {
     static targets = ['advance', 'timerBar', 'timerText'];
     static values = { botTurn: Boolean, deadline: Number, timeLimit: Number };
 
-    static BOT_DELAY_MS = 900;
+    // A bot thinks for a random time, so that the game does not feel mechanical.
+    static BOT_DELAY_MIN_MS = 3000;
+    static BOT_DELAY_MAX_MS = 5000;
 
     connect() {
         if (this.botTurnValue) {
-            this.timeout = setTimeout(() => this.advance(), this.constructor.BOT_DELAY_MS);
+            const { BOT_DELAY_MIN_MS: min, BOT_DELAY_MAX_MS: max } = this.constructor;
+            this.timeout = setTimeout(() => this.advance(), min + Math.random() * (max - min));
         } else if (this.deadlineValue > 0) {
             this.tick();
             this.interval = setInterval(() => this.tick(), 100);

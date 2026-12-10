@@ -41,6 +41,8 @@ final class TableView
                 'active' => $player->active,
                 'total' => $match->totals()[$player->id] ?? 0,
                 'skips' => $state->skips[$player->id] ?? 0,
+                // When the round is over, everyone shows their cards.
+                'revealed' => $round->isFinished() ? $this->sortedCards($player->hand) : null,
             ];
         }
 
@@ -67,7 +69,12 @@ final class TableView
                 'iWon' => $result->winnerId === $viewerId,
                 'multiplier' => $result->multiplier,
                 'points' => array_map(
-                    fn (string $id): array => ['name' => $game->seatName((string) $id), 'points' => $result->penaltyPoints[$id], 'total' => $match->totals()[$id] ?? 0],
+                    fn (string $id): array => [
+                        'name' => $game->seatName($id),
+                        'points' => $result->penaltyPoints[$id],
+                        'total' => $match->totals()[$id] ?? 0,
+                        'cards' => $this->sortedCards($state->player($id)->hand),
+                    ],
                     array_map(strval(...), array_keys($result->penaltyPoints)),
                 ),
             ],
@@ -88,7 +95,7 @@ final class TableView
      */
     private function hand(array $hand, array $legalPlays): array
     {
-        usort($hand, static fn (Card $a, Card $b): int => [$a->suit->value, $a->rank->strength()] <=> [$b->suit->value, $b->rank->strength()]);
+        usort($hand, self::compare(...));
 
         $single = [];
         $double = [];
@@ -115,6 +122,23 @@ final class TableView
         }
 
         return $view;
+    }
+
+    /**
+     * @param list<Card> $cards
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function sortedCards(array $cards): array
+    {
+        usort($cards, self::compare(...));
+
+        return array_map($this->card(...), $cards);
+    }
+
+    private static function compare(Card $a, Card $b): int
+    {
+        return [$a->suit->value, $a->rank->strength()] <=> [$b->suit->value, $b->rank->strength()];
     }
 
     /**

@@ -34,6 +34,31 @@ final class JackTest extends RoundTestCase
         self::assertAllowed($round, self::play('a', 'CJ', call: Call::MauMau));
     }
 
+    #[TestDox('JACK-02: a jack that ends the round makes no wish')]
+    public function testNoWishWhenRoundEnds(): void
+    {
+        $round = self::round(['a' => ['CJ'], 'b' => ['C8']], ['H10']);
+
+        $round->play(self::play('a', 'CJ', Suit::Hearts, Call::MauMau));
+
+        self::assertTrue($round->isFinished());
+        self::assertNull($round->state()->wish);
+        foreach ($round->releaseEvents() as $event) {
+            self::assertNotSame(\App\Game\Round\RoundEvent::COLOR_WISHED, $event->type);
+        }
+    }
+
+    #[TestDox('JACK-02: a jack with a forgotten "Mau Mau" keeps its wish, because the round goes on')]
+    public function testWishWhenMauMauForgotten(): void
+    {
+        $round = self::round(['a' => ['CJ'], 'b' => ['C8']], ['H10']);
+
+        $round->play(self::play('a', 'CJ', Suit::Hearts));
+
+        self::assertFalse($round->isFinished());
+        self::assertSame(Suit::Hearts, $round->state()->wish);
+    }
+
     #[TestDox('JACK-03: the wished suit must be played')]
     public function testServeWish(): void
     {

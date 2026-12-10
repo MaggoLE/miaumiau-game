@@ -14,9 +14,14 @@
     <section class="opponents">
         {% for seat in t.seats|filter(s => not s.me) %}
             <div class="seat {{ seat.current ? 'current' }} {{ seat.active ? '' : 'left' }}">
-                <div class="seat-name">{{ seat.bot ? '🤖' : '🙂' }} {{ seat.name }}</div>
-                <div class="seat-cards">
-                    {% if seat.cards > 0 %}
+                <div class="seat-name">
+                    {{ seat.bot ? '🤖' : '🙂' }} {{ seat.name }}
+                    {% if seat.current and seat.bot %}<span class="thinking" title="{{ seat.name }} denkt nach">💭</span>{% endif %}
+                </div>
+                <div class="seat-cards {{ seat.revealed is not null ? 'revealed' }}">
+                    {% if seat.revealed is not null %}
+                        {% for card in seat.revealed %}{{ cards.face(card, 'small') }}{% endfor %}
+                    {% elseif seat.cards > 0 %}
                         {% for i in 1..min(seat.cards, 8) %}{{ cards.back('mini') }}{% endfor %}
                     {% else %}
                         <span class="muted">keine Karten</span>
@@ -156,11 +161,14 @@
                 {% endif %}
                 <table>
                     <thead>
-                        <tr><th>Spieler</th><th>Strafpunkte</th>{% if t.scoreLimit and not t.isTiebreakRound %}<th>Gesamt</th>{% endif %}</tr>
+                        <tr><th>Spieler</th><th>Karten</th><th>Strafpunkte</th>{% if t.scoreLimit and not t.isTiebreakRound %}<th>Gesamt</th>{% endif %}</tr>
                     </thead>
                     <tbody>
                         {% for row in t.result.points %}
-                            <tr><td>{{ row.name }}</td><td>{{ row.points }}</td>{% if t.scoreLimit and not t.isTiebreakRound %}<td>{{ row.total }}</td>{% endif %}</tr>
+                            <tr>
+                                <td>{{ row.name }}</td>
+                                <td class="result-cards">{% for card in row.cards %}{{ cards.face(card, 'small') }}{% else %}–{% endfor %}</td>
+                                <td>{{ row.points }}</td>{% if t.scoreLimit and not t.isTiebreakRound %}<td>{{ row.total }}</td>{% endif %}</tr>
                         {% endfor %}
                     </tbody>
                 </table>

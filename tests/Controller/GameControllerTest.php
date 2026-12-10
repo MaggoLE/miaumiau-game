@@ -181,6 +181,25 @@ final class GameControllerTest extends WebTestCase
         self::assertSelectorTextContains('.result', 'Strafpunkte ×2');
         self::assertSelectorTextContains('.result table', '42');
         self::assertSelectorTextContains('.result .winner', 'Anna');
+
+        // The other players show their cards.
+        self::assertSelectorExists('.opponents .seat-cards.revealed .card[title="Kreuz 10"]');
+        self::assertSelectorExists('.opponents .seat-cards.revealed .card[title="Pik As"]');
+        self::assertSelectorExists('.result .result-cards .card[title="Kreuz 10"]');
+    }
+
+    public function testThinkingBotIsMarked(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $this->arrange($game, static function (RoundState $state): void {
+            $state->current = $state->indexOf('bot-1');
+        });
+
+        $this->client->request('GET', '/spiel/'.$game->getId());
+
+        self::assertSelectorExists('.opponents .seat.current .thinking');
+        self::assertSelectorExists('.table[data-table-bot-turn-value="true"]');
+        self::assertSelectorNotExists('.seat-cards.revealed');
     }
 
     private function createGame(int $bots = 3, int $timeLimit = 10): Game

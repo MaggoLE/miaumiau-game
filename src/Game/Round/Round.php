@@ -178,6 +178,9 @@ final class Round
         $this->record(RoundEvent::CARDS_PLAYED, $player->id, ['cards' => $this->codes($play->cards)]);
 
         $outcome = $this->rules->outcomeOf($play);
+        // A wish only counts when the round goes on, so it is applied after the end check.
+        $wish = $outcome->wish;
+        $outcome->wish = null;
         $this->applyOutcome($outcome, $player->id);
         $this->handleCall($player, $play->call);
 
@@ -190,6 +193,12 @@ final class Round
 
                 return;
             }
+        }
+
+        if (null !== $wish) {
+            $wishOnly = new TurnOutcome();
+            $wishOnly->wish = $wish;
+            $this->applyOutcome($wishOnly, $player->id);
         }
 
         $this->advance($outcome->skips);
