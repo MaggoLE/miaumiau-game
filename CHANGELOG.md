@@ -13,6 +13,11 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 - Project section in `AGENTS.md`: DDEV commands, languages, rule book, stored
   games, test and browser notes, workflow.
 
+### Changed
+
+- Commit messages have no `Co-Authored-By` line. `AGENTS.md` says so, and the
+  history on GitHub was rewritten without it.
+
 ### Fixed
 
 - `docs/development.md` explains that a new property of a stored class is

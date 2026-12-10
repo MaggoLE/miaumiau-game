@@ -29,6 +29,8 @@ that a package is installed.
 ### Workflow
 
 - Never commit without asking the user first.
+- Commits are authored by MaggoLE (set in the local git config). Commit
+  messages have no `Co-Authored-By` line.
 - Every change that a player or developer notices gets an entry under
   `Unreleased` in `CHANGELOG.md`, in the same change. Keep `README.md` and
   `docs/` up to date.
