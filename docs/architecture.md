@@ -1,0 +1,167 @@
+# Architecture
+
+This document describes the code as of 2026-12-10: a guest plays against bots
+in the browser. The rules themselves are in [Game-Rules.md](../Game-Rules.md).
+
+## Overview
+
+The code has four layers. Each layer only uses the layers below it.
+
+| Layer | Folder | Depends on Symfony |
+|-------|--------|--------------------|
+| Browser | `templates/`, `assets/` | Twig, Stimulus, Turbo |
+| Web | `src/Controller/` | yes |
+| Table (application services) | `src/Table/`, `src/Entity/`, `src/Repository/` | yes |
+| Rule engine | `src/Game/` | no |
+
+`config/services.yaml` excludes `src/Game/` from the service container. The
+engine classes are plain objects that the table layer creates.
+
+## Rule engine (`src/Game/`)
+
+The engine knows the cards, the rules and the course of a round and a match.
+It has no database, no clock and no HTTP. Tests in `tests/Game/` use it
+directly.
+
+### Cards (`Card/`)
+
+- `Suit` and `Rank` are enums with German labels. `Rank::penaltyPoints()` gives
+  the penalty points (SCORE-01), `Rank::strength()` the order for sorting.
+- `Card` is a value object. Its code is suit plus rank, for example `H7`,
+  `C10` or `DJ`. Tests and the web layer use these codes.
+- `Deck` creates the two decks of 32 cards (SETUP-01).
+
+### Round (`Round/`)
+
+`Round` runs one round on a mutable `RoundState`:
+
+- `Round::deal()` shuffles, deals and turns the start card.
+- `check()` and `legalPlays()` tell whether a `Play` is allowed.
+- `play()`, `draw()`, `timeout()`, `leave()` and `wishStartSuit()` change the
+  state. A forbidden move throws `IllegalMove`, which carries the rule ID.
+- `releaseEvents()` returns the `RoundEvent`s since the last call. The table
+  layer turns them into log lines.
+- When the round ends, `result()` returns a `RoundResult` with the winner, the
+  multiplier and the penalty points per player.
+
+`RoundState` holds the players and their hands, the draw and discard piles,
+the current player, the direction, the open draw chain, the suit wish, the
+pending skips and the result.
+
+### Rules (`Rule/`)
+
+`RuleBook` collects three kinds of rules. `RuleBook::standard()` lists the
+rules that are in play.
+
+| Interface | Purpose | Folder |
+|-----------|---------|--------|
+| `PlayRestriction` | Forbids certain plays. A play is legal when no restriction returns a reason. | `Rule/Restriction/` |
+| `CardEffect` | Writes the effect of a played card into a `TurnOutcome` (draw chain, direction, skip, wish). | `Rule/Effect/` |
+| `FinishMultiplier` | Multiplies the penalty points, depending on the play that ended the round. | `Rule/Scoring/` |
+
+Every rule class returns its rule ID from `ruleId()`. Rules that are part of
+the flow (turn order, drawing, calls, end of round) are in `Round` itself.
+
+### Match (`GameMatch/`)
+
+`GameMatch` plays rounds one after another ("Match" is a reserved word in PHP):
+
+- It keeps the penalty point totals, the results and the eliminated players.
+- `MatchSettings` holds the `cfg.*` values of the rule book: start player,
+  match mode, score limit, round count and time per turn.
+- `MatchMode` is `single_round`, `score_limit` or `round_count`.
+- When a match ends in a tie, `tiebreakPlayers()` returns the tied players, and
+  the next round is a tiebreak round (MATCH-03).
+
+### Bots (`Bot/`)
+
+`SimpleBot::decide()` returns a `BotMove`: a start wish, a play or a draw. The
+bot extends draw chains, prefers cards with high penalty points and keeps its
+jacks unless a jack ends the round. It wishes its most frequent suit and always
+makes the right call.
+
+## Table layer (`src/Table/`, `src/Entity/`)
+
+### Persistence
+
+The `Game` entity stores one match:
+
+- `seats`: JSON list of `{id, name, bot}` in seating order. The human player
+  has an ID like `p-1a2b3c4d5e6f`, bots have `bot-1`, `bot-2` and so on.
+- `matchData`: the `GameMatch` object, serialized and base64 encoded. The
+  randomizer is part of it, so it uses the engine `Xoshiro256StarStar`, which
+  can be serialized.
+- `turnDeadline`: end of the current human turn, or null when there is no time
+  limit or a bot is on turn.
+- `log`: the last 40 log entries, each with `number`, `text` and `seconds`.
+- `roundStartedAt`, `roundEndedAt`, `roundActions`: time and action count of
+  the current round.
+- `version`: optimistic locking. Two requests that change the same game at the
+  same time cannot both win.
+
+Migrations are in `src/Migrations/`.
+
+### Services
+
+- `GameManager` creates games and runs every move:
+  - `play()`, `draw()` and `wishStartSuit()` are moves of the human player. A
+    move that arrives more than 2 seconds after the deadline becomes a timeout
+    and throws `TimeIsUp`.
+  - `advance()` does one step without a click: one bot move, or the timeout of
+    a human player whose time is up.
+  - `finishMove()` writes the log, completes a finished round and sets the
+    next deadline.
+- `EventDescriber` turns a `RoundEvent` into a German log line.
+- `TableView` builds the array that the table template shows, from the point
+  of view of one player. The other players' hands stay hidden until the round
+  ends.
+- `Request\NewGameRequest` maps and validates the new game form.
+
+The clock comes from `Psr\Clock\ClockInterface`, so tests can control the time.
+
+## Web layer (`src/Controller/`)
+
+| Route | Method | Action |
+|-------|--------|--------|
+| `/` | GET | New game form |
+| `/spiel` | POST | Create a game, redirect to the table |
+| `/spiel/{id}` | GET | Show the table |
+| `/spiel/{id}/legen` | POST | Play cards. `play` is `H7`, `H7 H7` or `CJ\|H` (jack with wished suit), `call` is `none`, `mau` or `maumau`. |
+| `/spiel/{id}/ziehen` | POST | Draw |
+| `/spiel/{id}/wunsch` | POST | Wish a suit for a jack as start card (JACK-05) |
+| `/spiel/{id}/weiter` | POST | Advance: bot move or timeout |
+| `/spiel/{id}/naechste-runde` | POST | Start the next round |
+
+Every POST redirects to the table with status 303. Errors such as an illegal
+move appear as a flash message.
+
+The session holds the player ID per game (`players`). A request for a game
+that is not in the session gets status 403. The session also remembers the
+nickname, the bot count and the bot names for the next new game.
+
+## Browser (`templates/`, `assets/`)
+
+- `game/_table.html.twig` is the whole table inside the Turbo frame `table`.
+  A move reloads only this frame.
+- `table_controller.js` (Stimulus):
+  - When a bot is on turn, it waits 3 to 5 seconds and submits the hidden
+    advance form.
+  - On a human turn with a time limit, it shows the timer and submits the
+    advance form when the time is up.
+  - It updates the round clock every second.
+
+  The server checks every move and every deadline. The browser only asks.
+- `new_game_controller.js` shows one name field per bot and the field of the
+  chosen match mode.
+- Cards are drawn with CSS (`assets/styles/app.css`), there are no card images.
+
+## Tests (`tests/`)
+
+| Test | What it covers |
+|------|----------------|
+| `Game/Round/*Test.php` | One file per rule area. Each test has a `#[TestDox]` that starts with the rule ID. |
+| `Game/MatchTest.php` | Match modes, tiebreak, start player rotation. |
+| `Game/SimulationTest.php` | Many complete rounds with random moves. Checks that no cards get lost. |
+| `Game/SimpleBotTest.php` | Bot decisions. |
+| `Game/RuleCoverageTest.php` | Fails when a rule ID in Game-Rules.md has no test. |
+| `Controller/GameControllerTest.php` | The web layer with a real database (`db_test`) and a mocked clock. |

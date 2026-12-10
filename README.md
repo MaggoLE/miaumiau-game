@@ -1,0 +1,86 @@
+# Miaumiau
+
+Miaumiau is an online card game based on Mau Mau, with many additional rules:
+two decks, draw chains, doubles, a suit wish with jacks, calls ("Miau" and
+"Miau Miau") and penalty points. The game is in German.
+
+At the moment a guest plays in the browser against 1 to 5 bots. Accounts and
+real-time multiplayer are planned (see [Roadmap](#roadmap)).
+
+## Documentation
+
+| Document | Content |
+|----------|---------|
+| [Game-Rules.md](Game-Rules.md) | The rule book (German). Every rule has an ID such as `JACK-04`. Code and tests refer to these IDs. |
+| [docs/architecture.md](docs/architecture.md) | How the code is organized: rule engine, persistence, web layer, browser code. |
+| [docs/development.md](docs/development.md) | Setup, tests, conventions, how to add a rule or a setting. |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, by version. The current version is 0.1.0. |
+| [AGENTS.md](AGENTS.md) | Conventions for coding agents and for writing. |
+
+## Features
+
+- New game form: nickname, number of bots (default 2) and their names, match
+  mode, start player, time per turn.
+- Match modes:
+  - single round;
+  - fixed number of rounds (1 to 50, default 5);
+  - rounds until a player reaches a score limit (default 500 penalty points).
+
+  In the last two modes the player with the fewest penalty points wins. A tie
+  leads to a tiebreak round of the tied players.
+- Time per turn: off (default) or 10 to 60 seconds. When the time is up, the
+  player draws automatically.
+- Bots think for 3 to 5 seconds and show a thought bubble.
+- Game log with the action number within the round and the elapsed round time.
+  The result dialog shows all hands, the penalty points, the duration and the
+  number of actions of the round.
+
+## Stack
+
+- PHP 8.6, Symfony 8.2, Doctrine ORM 3 with MariaDB 11.8
+- Twig, AssetMapper, Stimulus and Turbo (no Node build step)
+- PHPUnit 13
+- Local environment: [DDEV](https://ddev.com/)
+
+## Quick start
+
+Requirements: DDEV and Docker.
+
+```bash
+ddev start
+```
+
+```bash
+ddev composer install
+```
+
+```bash
+ddev exec php bin/console doctrine:migrations:migrate --no-interaction
+```
+
+```bash
+ddev launch
+```
+
+The game runs at https://miaumiau-game.ddev.site.
+
+Run the tests:
+
+```bash
+ddev exec php bin/phpunit
+```
+
+The test database `db_test` is created by a `post-start` hook in
+`.ddev/config.yaml`. Before the first test run, migrate it:
+
+```bash
+ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interaction
+```
+
+## Roadmap
+
+1. Game against bots in the browser (done).
+2. Accounts: registration with login, and guests with a nickname.
+3. Real-time multiplayer with Mercure: lobby, invite link, server-side timer,
+   disconnect detection.
+4. Later: statistics and more.

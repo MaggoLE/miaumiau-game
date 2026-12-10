@@ -1,0 +1,109 @@
+# Development
+
+## Environment
+
+The project runs in DDEV: PHP 8.6, nginx, MariaDB 11.8. Run console commands
+inside the container with `ddev exec`:
+
+```bash
+ddev exec php bin/console debug:router
+```
+
+- `.env` holds the defaults and is committed. `DATABASE_URL` points to the DDEV
+  database.
+- Local secrets go in `.env.local`, which git ignores.
+- The test environment uses the database `db_test`. The `post-start` hook in
+  `.ddev/config.yaml` creates it.
+
+After a schema change, migrate both databases:
+
+```bash
+ddev exec php bin/console doctrine:migrations:migrate --no-interaction
+```
+
+```bash
+ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interaction
+```
+
+## Checks
+
+Run these before a commit:
+
+```bash
+ddev exec php bin/phpunit
+```
+
+```bash
+ddev exec php bin/console lint:twig templates/
+```
+
+```bash
+ddev exec php bin/console lint:container
+```
+
+```bash
+ddev exec php bin/console doctrine:schema:validate
+```
+
+`ddev exec php bin/phpunit --testdox` lists the tests by rule ID.
+
+## Conventions
+
+[AGENTS.md](../AGENTS.md) has the full list. The most important points:
+
+- Code, comments, commit messages and these docs are in English. The game
+  interface and the rule book are in German.
+- Use plain, factual sentences and no em-dashes.
+- Fix a bug with a test that reproduces it first.
+- Prefer attributes (`#[Route]`, `#[MapRequestPayload]` ...) to configuration
+  files.
+
+## Add a rule
+
+1. Write the rule in [Game-Rules.md](../Game-Rules.md) with the next free ID,
+   as section 13 of the rule book describes. Add a line to its change log.
+2. Write a test in `tests/Game/` whose `#[TestDox]` starts with the rule ID.
+   `RuleCoverageTest` fails until this test exists.
+3. Implement the rule:
+   - a play that is forbidden: a `PlayRestriction` in `src/Game/Rule/Restriction/`;
+   - the effect of a card: a `CardEffect` in `src/Game/Rule/Effect/`;
+   - a multiplier at the end of a round: a `FinishMultiplier` in
+     `src/Game/Rule/Scoring/`;
+   - anything about turn order, drawing, calls or the end of a round: `Round`.
+
+   Add a new rule class to `RuleBook::standard()`.
+4. If a log line is needed, add a `RoundEvent` type and describe it in
+   `src/Table/EventDescriber.php`.
+5. Add an entry to [CHANGELOG.md](../CHANGELOG.md).
+
+## Add a setting
+
+1. Add the `cfg.*` value to the settings table of the rule book.
+2. Add a property with a default value to `MatchSettings` and validate it in
+   the constructor.
+3. Add the field to `NewGameRequest`, with validation constraints, and pass it
+   to `settings()`.
+4. Add the field to `templates/home/index.html.twig`.
+
+A new property in `MatchSettings` must have a default value. Games that are
+already stored were serialized without this property.
+
+## Change log
+
+[CHANGELOG.md](../CHANGELOG.md) follows the
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format:
+
+- Every change that a player or a developer notices gets an entry under
+  `Unreleased`, in the same commit as the change.
+- Use the groups `Added`, `Changed`, `Fixed` and `Removed`.
+- When a version is released, the entries under `Unreleased` move to a new
+  section `## [x.y.z] - YYYY-MM-DD`, and the release commit gets the git tag
+  `vx.y.z`. The project uses [Semantic Versioning](https://semver.org/).
+  Before 1.0.0, a new feature raises the minor version (0.2.0) and a fix
+  raises the patch version (0.1.1).
+
+## Debugging
+
+- `var/log/dev.log` and the profiler at `/_profiler` show the last requests.
+- The in-app browser of the Claude desktop app blocks assets on `*.ddev.site`.
+  Use the HTTP port of the web container instead. `ddev describe` shows it.
