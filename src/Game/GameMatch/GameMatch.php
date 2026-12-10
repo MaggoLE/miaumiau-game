@@ -148,7 +148,7 @@ final class GameMatch
             $this->totals[$playerId] += $points;
         }
 
-        if (MatchMode::ScoreLimit === $this->settings->mode && $this->limitReached()) {
+        if (MatchMode::SingleRound !== $this->settings->mode && $this->isOver()) {
             $leaders = $this->leaders();
             if (\count($leaders) > 1) {
                 $this->tiebreakPlayers = $leaders;
@@ -182,6 +182,7 @@ final class GameMatch
         return match ($this->settings->mode) {
             MatchMode::SingleRound => [] !== $this->results,
             MatchMode::ScoreLimit => $this->limitReached(),
+            MatchMode::RoundCount => \count($this->results) >= $this->settings->roundCount,
         };
     }
 

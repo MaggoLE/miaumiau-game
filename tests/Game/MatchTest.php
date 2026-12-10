@@ -43,6 +43,38 @@ final class MatchTest extends TestCase
         }
     }
 
+    #[TestDox('MATCH-01: with a fixed round count, the match is over after that many rounds and the fewest penalty points win')]
+    public function testRoundCount(): void
+    {
+        $match = self::match(new MatchSettings(mode: MatchMode::RoundCount, roundCount: 3));
+
+        for ($i = 1; $i <= 3; ++$i) {
+            self::assertFalse($match->isOver());
+            self::playRound($match);
+        }
+
+        self::assertTrue($match->isOver());
+        self::assertCount(3, $match->results());
+        $lowest = min($match->totals());
+        foreach ($match->winners() as $winner) {
+            self::assertSame($lowest, $match->totals()[$winner]);
+        }
+    }
+
+    #[TestDox('MATCH-03: a tie after the last round of a fixed round count leads to a tiebreak round')]
+    public function testTiebreakAfterRoundCount(): void
+    {
+        $match = new GameMatch(['a', 'b', 'c'], new MatchSettings(mode: MatchMode::RoundCount, roundCount: 2), RuleBook::standard(), new Randomizer(new Xoshiro256StarStar(5)));
+
+        self::finishRoundWith($match, winner: 'a', hands: ['a' => ['H9'], 'b' => ['C10'], 'c' => ['D10']]);
+        self::finishRoundWith($match, winner: 'b', hands: ['a' => ['C10'], 'b' => ['H9'], 'c' => ['D10']]);
+
+        self::assertFalse($match->isOver());
+        self::assertSame(['a', 'b'], $match->tiebreakPlayers());
+        $match->startNextRound();
+        self::assertTrue($match->isTiebreakRound());
+    }
+
     #[TestDox('SETUP-05: the start player rotates from round to round')]
     public function testRotatingStartPlayer(): void
     {

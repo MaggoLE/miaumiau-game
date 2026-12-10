@@ -30,7 +30,7 @@
                 </div>
                 <div class="seat-info">
                     {{ seat.cards }} {{ seat.cards == 1 ? 'Karte' : 'Karten' }}
-                    {% if t.scoreLimit %} · {{ seat.total }} Strafpunkte{% endif %}
+                    {% if t.showTotals %} · {{ seat.total }} Strafpunkte{% endif %}
                     {% if seat.skips > 0 %} · setzt {{ seat.skips }}× aus{% endif %}
                     {% if not seat.active %} · ausgeschieden{% endif %}
                 </div>
@@ -61,6 +61,8 @@
                 <span class="chip alert">Entscheidungsrunde</span>
             {% elseif t.scoreLimit %}
                 <span class="chip">Runde {{ t.roundNumber }} · Grenze {{ t.scoreLimit }}</span>
+            {% elseif t.roundCount %}
+                <span class="chip">Runde {{ min(t.roundNumber, t.roundCount) }} von {{ t.roundCount }}</span>
             {% endif %}
         </div>
     </section>
@@ -83,7 +85,7 @@
     <section class="me {{ t.myTurn ? 'current' }}">
         <div class="seat-name">
             {{ me.name }} · {{ me.cards }} {{ me.cards == 1 ? 'Karte' : 'Karten' }}
-            {% if t.scoreLimit %} · {{ me.total }} Strafpunkte{% endif %}
+            {% if t.showTotals %} · {{ me.total }} Strafpunkte{% endif %}
             {% if me.skips > 0 %} · du setzt {{ me.skips }}× aus{% endif %}
         </div>
 
@@ -172,14 +174,14 @@
                 {% endif %}
                 <table>
                     <thead>
-                        <tr><th>Spieler</th><th>Karten</th><th>Strafpunkte</th>{% if t.scoreLimit and not t.isTiebreakRound %}<th>Gesamt</th>{% endif %}</tr>
+                        <tr><th>Spieler</th><th>Karten</th><th>Strafpunkte</th>{% if t.showTotals and not t.isTiebreakRound %}<th>Gesamt</th>{% endif %}</tr>
                     </thead>
                     <tbody>
                         {% for row in t.result.points %}
                             <tr>
                                 <td>{{ row.name }}</td>
                                 <td class="result-cards">{% for card in row.cards %}{{ cards.face(card, 'small') }}{% else %}–{% endfor %}</td>
-                                <td>{{ row.points }}</td>{% if t.scoreLimit and not t.isTiebreakRound %}<td>{{ row.total }}</td>{% endif %}</tr>
+                                <td>{{ row.points }}</td>{% if t.showTotals and not t.isTiebreakRound %}<td>{{ row.total }}</td>{% endif %}</tr>
                         {% endfor %}
                     </tbody>
                 </table>

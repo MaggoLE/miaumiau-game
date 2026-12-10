@@ -9,6 +9,7 @@ enum MatchMode: string
 {
     case SingleRound = 'single_round';
     case ScoreLimit = 'score_limit';
+    case RoundCount = 'round_count';
 
     /**
      * @return list<string>

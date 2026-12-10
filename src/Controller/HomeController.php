@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Game\GameMatch\MatchSettings;
 use App\Table\GameManager;
 use App\Table\Request\NewGameRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -22,6 +23,7 @@ final class HomeController extends AbstractController
             'botNames' => $session->get('botNames', []) + NewGameRequest::DEFAULT_BOT_NAMES,
             'botCount' => $session->get('botCount', 2),
             'timeLimits' => NewGameRequest::TIME_LIMITS,
+            'maxRoundCount' => MatchSettings::MAX_ROUND_COUNT,
         ]);
     }
 

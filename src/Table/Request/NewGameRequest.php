@@ -26,6 +26,8 @@ final class NewGameRequest
         public string $mode = 'single_round',
         #[Assert\Range(min: 50, max: 5000)]
         public int $scoreLimit = 500,
+        #[Assert\Range(min: 1, max: MatchSettings::MAX_ROUND_COUNT)]
+        public int $roundCount = 5,
         #[Assert\Choice(callback: [StartPlayerMode::class, 'values'])]
         public string $startPlayer = 'rotate',
         /** Seconds per turn, 0 turns the time limit off */
@@ -55,6 +57,7 @@ final class NewGameRequest
             MatchMode::from($this->mode),
             $this->scoreLimit,
             0 === $this->timeLimit ? null : $this->timeLimit,
+            $this->roundCount,
         );
     }
 }

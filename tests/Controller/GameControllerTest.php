@@ -197,6 +197,19 @@ final class GameControllerTest extends WebTestCase
         self::assertSelectorTextContains('.status', '1:15 · '.($actionsBefore + 1).' Aktionen');
     }
 
+    public function testRoundCountModeShowsTheRoundOfTheMatch(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+        self::assertCount(1, $crawler->filter('input[name="mode"][value="round_count"]'));
+        self::assertSelectorExists('input[name="roundCount"][value="5"][max="50"]');
+
+        $game = $this->createGame(mode: 'round_count', roundCount: 3);
+        $this->client->request('GET', '/spiel/'.$game->getId());
+
+        self::assertSelectorTextContains('.status', 'Runde 1 von 3');
+        self::assertSelectorTextContains('.me', '0 Strafpunkte');
+    }
+
     public function testTimeLimitCanBeOff(): void
     {
         $game = $this->createGame(timeLimit: 0);
@@ -262,13 +275,14 @@ final class GameControllerTest extends WebTestCase
     /**
      * @param list<string> $botNames
      */
-    private function createGame(int $bots = 3, int $timeLimit = 10, array $botNames = []): Game
+    private function createGame(int $bots = 3, int $timeLimit = 10, array $botNames = [], string $mode = 'single_round', int $roundCount = 5): Game
     {
         $this->client->request('POST', '/spiel', [
             'nickname' => 'Anna',
             'bots' => $bots,
-            'mode' => 'single_round',
+            'mode' => $mode,
             'scoreLimit' => 500,
+            'roundCount' => $roundCount,
             'startPlayer' => 'rotate',
             'timeLimit' => $timeLimit,
             'botNames' => $botNames,

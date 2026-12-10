@@ -93,6 +93,8 @@ final readonly class TableView
             'matchOver' => $match->isOver(),
             'winners' => array_map($game->seatName(...), $match->winners()),
             'scoreLimit' => MatchMode::ScoreLimit === $match->settings->mode ? $match->settings->scoreLimit : null,
+            'roundCount' => MatchMode::RoundCount === $match->settings->mode ? $match->settings->roundCount : null,
+            'showTotals' => MatchMode::SingleRound !== $match->settings->mode,
             'roundNumber' => \count($match->results()) + ($round->isFinished() ? 0 : 1),
         ];
     }

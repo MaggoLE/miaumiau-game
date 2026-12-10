@@ -33,9 +33,14 @@
 
         <fieldset>
             <legend>Partie</legend>
-            <label class="inline"><input type="radio" name="mode" value="single_round" checked> Einzelrunde</label>
-            <label class="inline"><input type="radio" name="mode" value="score_limit"> Bis zur Punktgrenze</label>
-            <label>
+            <label class="inline"><input type="radio" name="mode" value="single_round" checked data-action="new-game#showModeFields"> Einzelrunde</label>
+            <label class="inline"><input type="radio" name="mode" value="round_count" data-action="new-game#showModeFields"> Feste Rundenzahl</label>
+            <label class="inline"><input type="radio" name="mode" value="score_limit" data-action="new-game#showModeFields"> Bis zur Punktgrenze</label>
+            <label data-new-game-target="modeField" data-mode="round_count">
+                Anzahl Runden
+                <input type="number" name="roundCount" value="5" min="1" max="{{ maxRoundCount }}">
+            </label>
+            <label data-new-game-target="modeField" data-mode="score_limit">
                 Punktgrenze (Strafpunkte)
                 <input type="number" name="scoreLimit" value="500" min="50" max="5000" step="50">
             </label>

@@ -162,8 +162,9 @@ Online werden Ansagen per Button gemacht. In der Oberfläche heißen sie **„Mi
 - **MATCH-01 – Modus:** Vor Spielbeginn wird `cfg.match_mode` festgelegt:
   - **Einzelrunde:** Die Partie besteht aus einer Runde.
   - **Punktgrenze:** Es werden Runden gespielt und Strafpunkte addiert, bis ein Spieler `cfg.score_limit` erreicht. Gewinner der Partie ist, wer dann die **wenigsten** Strafpunkte hat.
+  - **Feste Rundenzahl:** Es werden `cfg.round_count` Runden gespielt und die Strafpunkte addiert. Gewinner der Partie ist, wer nach der letzten Runde die **wenigsten** Strafpunkte hat.
 - **MATCH-02 – Ausgeschiedene Spieler:** Wer ausscheidet (`ONLINE-03`), verliert die Partie und erscheint nicht mehr in der Wertung.
-- **MATCH-03 – Entscheidungsrunde:** Haben am Ende einer Partie mit Punktgrenze mehrere Spieler gleich wenige Strafpunkte, spielen nur diese Spieler eine **Entscheidungsrunde**. Wer sie gewinnt, gewinnt die Partie. Die Strafpunkte der Entscheidungsrunde zählen nicht zum Punktestand.
+- **MATCH-03 – Entscheidungsrunde:** Haben am Ende einer Partie mit Punktgrenze oder fester Rundenzahl mehrere Spieler gleich wenige Strafpunkte, spielen nur diese Spieler eine **Entscheidungsrunde**. Wer sie gewinnt, gewinnt die Partie. Die Strafpunkte der Entscheidungsrunde zählen nicht zum Punktestand.
 
 ## 10. Online (`ONLINE`)
 
@@ -179,8 +180,9 @@ Online werden Ansagen per Button gemacht. In der Oberfläche heißen sie **„Mi
 | Einstellung           | Werte                          | Standard     | Regel       |
 |-----------------------|--------------------------------|--------------|-------------|
 | `cfg.start_player`    | `rotate`, `random`             | `rotate`     | `SETUP-05`  |
-| `cfg.match_mode`      | `single_round`, `score_limit`  | `single_round` | `MATCH-01` |
+| `cfg.match_mode`      | `single_round`, `score_limit`, `round_count` | `single_round` | `MATCH-01` |
 | `cfg.score_limit`     | Strafpunkte, z. B. 500         | 500          | `MATCH-01`  |
+| `cfg.round_count`     | 1 bis 50 Runden                | 5            | `MATCH-01`  |
 | `cfg.turn_time_limit` | Sekunden, höchstens 60, oder aus | aus        | `ONLINE-01` |
 
 Einstellungen werden beim Anlegen einer Partie festgelegt und gelten dann für die ganze Partie.
@@ -233,3 +235,4 @@ ddev exec php bin/phpunit --testdox
 | 2026-12-10 | `ONLINE-01`: Zeitlimit bis 60 Sekunden oder aus, Standard 30 Sekunden (vorher höchstens 10 Sekunden). |
 | 2026-12-10 | `cfg.turn_time_limit`: Standard ist jetzt „aus“ (vorher 30 Sekunden). |
 | 2026-12-10 | `CALL`: Die Ansagen heißen in der Oberfläche „Miau“ und „Miau Miau“. |
+| 2026-12-10 | `MATCH-01`: neuer Modus „Feste Rundenzahl“ mit `cfg.round_count`. `MATCH-03` gilt auch für diesen Modus. |
