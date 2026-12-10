@@ -124,7 +124,7 @@ Verbindliches Regelwerk für Miaumiau, eine Mau-Mau-Variante. Regel-Engine und T
 
 ## 6. Ansagen (`CALL`)
 
-Online werden Ansagen per Button gemacht. Der Button wird **vor dem Bestätigen des Zuges** gedrückt und gehört zum Zug.
+Online werden Ansagen per Button gemacht. In der Oberfläche heißen sie **„Miau“** und **„Miau Miau“**. Der Button wird **vor dem Bestätigen des Zuges** gedrückt und gehört zum Zug.
 
 - **CALL-01 – „Mau“:** Wer nach seinem Zug nur noch **1 Karte** auf der Hand hat, muss „Mau“ sagen. Vergessen: **1 Strafkarte**.
 - **CALL-02 – „Mau Mau“:** Wer seine letzte Karte bzw. sein letztes Doppel legt, muss „Mau Mau“ sagen. Vergessen: **1 Strafkarte**, und die Runde geht weiter.
@@ -232,3 +232,4 @@ ddev exec php bin/phpunit --testdox
 | 2026-12-10 | Offene Punkte entschieden: `JACK-05` (Bube als Startkarte, statt Vorschlag OP-1), `CALL-01` (OP-2), `END-03` (OP-3), `MATCH-02` (OP-4), `MATCH-03` (Entscheidungsrunde, statt Vorschlag OP-5). |
 | 2026-12-10 | `ONLINE-01`: Zeitlimit bis 60 Sekunden oder aus, Standard 30 Sekunden (vorher höchstens 10 Sekunden). |
 | 2026-12-10 | `cfg.turn_time_limit`: Standard ist jetzt „aus“ (vorher 30 Sekunden). |
+| 2026-12-10 | `CALL`: Die Ansagen heißen in der Oberfläche „Miau“ und „Miau Miau“. |

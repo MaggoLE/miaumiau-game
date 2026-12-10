@@ -86,6 +86,10 @@ final class GameControllerTest extends WebTestCase
             $state->discardPile = [Card::fromCode('H10')];
         });
 
+        $this->client->request('GET', '/spiel/'.$game->getId());
+        self::assertSelectorTextContains('.calls', '„Miau“');
+        self::assertSelectorTextContains('.calls', '„Miau Miau“');
+
         $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'none']);
         self::assertResponseRedirects('/spiel/'.$game->getId());
         $this->client->followRedirect();
@@ -203,6 +207,7 @@ final class GameControllerTest extends WebTestCase
         self::assertSelectorTextContains('.result', 'Strafpunkte ×2');
         self::assertSelectorTextContains('.result table', '42');
         self::assertSelectorTextContains('.result .winner', 'Anna');
+        self::assertSelectorTextContains('.log', 'Anna: „Miau Miau!“');
 
         // The other players show their cards.
         self::assertSelectorExists('.opponents .seat-cards.revealed .card[title="Kreuz 10"]');
