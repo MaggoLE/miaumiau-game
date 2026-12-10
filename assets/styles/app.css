@@ -80,6 +80,7 @@ main { padding: 0 1.5rem 2rem; }
 }
 .button:hover { filter: brightness(.95); }
 .button.primary { background: var(--gold); }
+.button.danger { background: #b03a2e; color: #fff; }
 
 /* Home */
 

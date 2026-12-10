@@ -172,6 +172,7 @@ controllers checks it. A request without a valid token gets status 403.
 | `/passwort-vergessen/mail-verschickt` | GET | "Check your mailbox" |
 | `/passwort-neu` | GET, POST | Signed link from the mail: set a new password |
 | `/profil` | GET, POST | Profile: avatar, image upload, player name, email address, password |
+| `/profil/loeschen` | GET, POST | Delete the account, with password and confirmation |
 | `/profil/baukasten` | POST | Delete the uploaded image and use the cat again |
 | `/profil/email-abbrechen` | POST | Cancel a change of the email address |
 | `/konto/email-bestaetigen` | GET | Signed link from the mail: confirm a new email address |
@@ -208,6 +209,20 @@ controllers checks it. A request without a valid token gets status 403.
   `public/uploads/avatars/` (parameter `app.avatar_dir`) with a random name.
   Drawing the image again drops EXIF data. Without the permission, an uploaded
   image is not shown.
+
+### Deleting an account
+
+- `App\Account\AccountDeleter` deletes the user. The database deletes the
+  login log (`ON DELETE CASCADE`) and sets `game_participant.user` to `NULL`.
+- The games stay. `Game::removeUser()` gives the seat of the account the name
+  `User::DELETED_PLAYER_NAME` ("Gelöschter Spieler"), removes `userId` and
+  sets `deleted`. A deleted seat is not a guest seat, so the table shows no
+  "(Gast)". The `GameParticipant` row gets the same name.
+- An uploaded image is deleted after the database change.
+- Then `Security::logout()` ends the session and removes the "Angemeldet
+  bleiben" cookie.
+- Nobody can use "Gelöschter Spieler" as a player name or as a guest nickname,
+  without regard to case.
 
 ### Seats and accounts
 

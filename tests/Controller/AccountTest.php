@@ -108,6 +108,14 @@ final class AccountTest extends WebTestCase
         self::assertCount(1, self::getMailerMessages());
     }
 
+    public function testNobodyCanTakeTheNameOfDeletedPlayers(): void
+    {
+        $this->register('anna@example.com', 'gelöschter SPIELER');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'Dieser Spielername ist schon vergeben.');
+    }
+
     public function testWeakPasswordsAndInvalidNamesAreRejected(): void
     {
         $this->register('anna@example.com', '!x', 'kurz');

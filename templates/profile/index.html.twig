@@ -90,5 +90,11 @@
         {{ form_end(passwordForm) }}
         <p class="muted">Nach der Änderung bleibst du hier angemeldet. Auf anderen Geräten musst du dich neu anmelden.</p>
     </section>
+
+    <section class="panel" id="loeschen">
+        <h2>Konto löschen</h2>
+        <p>Dein Konto wird gelöscht, deine Spiele bleiben mit „{{ constant('App\\Entity\\User::DELETED_PLAYER_NAME') }}“ erhalten.</p>
+        <a href="{{ path('app_profile_delete') }}" class="button danger">Konto löschen …</a>
+    </section>
 </div>
 {% endblock %}

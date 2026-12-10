@@ -18,6 +18,19 @@ class GameRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<Game> all games of the user
+     */
+    public function findAllOf(User $user): array
+    {
+        return $this->createQueryBuilder('g')
+            ->join('g.participants', 'p')
+            ->where('p.user = :user')
+            ->setParameter('user', $user->getId(), 'uuid')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * @return list<Game> the games of the user that are not over yet
      */
     public function findRunningOf(User $user): array

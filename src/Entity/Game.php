@@ -33,7 +33,7 @@ class Game
      * userId is the ID of the account of the seat. Guests and bots have none, and games from before
      * the accounts have no key at all.
      *
-     * @var list<array{id: string, name: string, bot: bool, userId?: string|null}>
+     * @var list<array{id: string, name: string, bot: bool, userId?: string|null, deleted?: bool}>
      */
     #[ORM\Column(type: Types::JSON)]
     private array $seats;
@@ -101,7 +101,7 @@ class Game
     }
 
     /**
-     * @return list<array{id: string, name: string, bot: bool, userId?: string|null}>
+     * @return list<array{id: string, name: string, bot: bool, userId?: string|null, deleted?: bool}>
      */
     public function getSeats(): array
     {
@@ -134,7 +134,7 @@ class Game
     {
         foreach ($this->seats as $seat) {
             if ($seat['id'] === $playerId) {
-                return !$seat['bot'] && null === ($seat['userId'] ?? null);
+                return !$seat['bot'] && null === ($seat['userId'] ?? null) && !($seat['deleted'] ?? false);
             }
         }
 
@@ -176,6 +176,23 @@ class Game
             }
         }
         $this->participant($playerId)?->assignTo($user);
+    }
+
+    /**
+     * The account is deleted: the seat keeps its cards and points, but no longer shows the player name.
+     */
+    public function removeUser(User $user): void
+    {
+        $playerId = $this->seatOfUser($user);
+        if (null === $playerId) {
+            return;
+        }
+        foreach ($this->seats as $index => $seat) {
+            if ($seat['id'] === $playerId) {
+                $this->seats[$index] = ['id' => $seat['id'], 'name' => User::DELETED_PLAYER_NAME, 'bot' => false, 'userId' => null, 'deleted' => true];
+            }
+        }
+        $this->participant($playerId)?->removeUser();
     }
 
     public function getFinishedAt(): ?\DateTimeImmutable

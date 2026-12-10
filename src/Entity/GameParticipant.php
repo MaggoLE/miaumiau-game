@@ -81,6 +81,12 @@ class GameParticipant
         $this->name = $user->getPlayerName();
     }
 
+    public function removeUser(): void
+    {
+        $this->user = null;
+        $this->name = User::DELETED_PLAYER_NAME;
+    }
+
     public function getPenaltyPoints(): ?int
     {
         return $this->penaltyPoints;

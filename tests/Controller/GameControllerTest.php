@@ -311,6 +311,14 @@ final class GameControllerTest extends WebTestCase
         self::assertCount(0, $this->entityManager()->getRepository(Game::class)->findAll());
     }
 
+    public function testGuestCannotTakeTheNameOfDeletedPlayers(): void
+    {
+        $this->post('/spiel', $this->newGameData(['nickname' => 'Gelöschter Spieler']));
+
+        self::assertResponseRedirects('/');
+        self::assertCount(0, $this->entityManager()->getRepository(Game::class)->findAll());
+    }
+
     public function testGuestIsMarkedAtTheTable(): void
     {
         $game = $this->createGame(bots: 1);

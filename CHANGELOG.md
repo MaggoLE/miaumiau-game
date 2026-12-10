@@ -43,6 +43,10 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 - A player can upload an own image (JPG, PNG or WebP, at most 2 MB) when an
   admin allows it. The image is cropped to a square of 256 × 256 pixels and
   stored without EXIF data. The player can go back to the cat.
+- A player can delete the account on the profile page, with the password
+  and a confirmation. The games stay, and the seat shows "Gelöschter
+  Spieler". The login log and an uploaded image are deleted. Nobody can use
+  "Gelöschter Spieler" as a name.
 - A logged-in player plays with the player name of the account and can open
   the game in any browser after logging in.
 - Guests are marked with "(Gast)" at the table. A guest cannot use a name that

@@ -12,6 +12,7 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -21,6 +22,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     public const string ROLE_PLAYER = 'ROLE_USER';
     public const string PLAYER_NAME_PATTERN = '/^[\p{L}\p{N}][\p{L}\p{N} _.-]*$/u';
+    /** The seat name of a deleted account. Nobody can take it as a player name. */
+    public const string DELETED_PLAYER_NAME = 'Gelöschter Spieler';
     public const string PLAYER_NAME_MESSAGE = 'Der Spielername darf Buchstaben, Ziffern, Leerzeichen und _ . - enthalten und muss mit einem Buchstaben oder einer Ziffer beginnen.';
     public const string ROLE_ADMIN = 'ROLE_ADMIN';
 
@@ -170,6 +173,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLastLoginAt(\DateTimeImmutable $lastLoginAt): void
     {
         $this->lastLoginAt = $lastLoginAt;
+    }
+
+    #[Assert\Callback]
+    public function validateReservedName(ExecutionContextInterface $context): void
+    {
+        if (self::canonicalName($this->playerName) === self::canonicalName(self::DELETED_PLAYER_NAME)) {
+            $context->buildViolation('Dieser Spielername ist schon vergeben.')->atPath('playerName')->addViolation();
+        }
     }
 
     public function getPendingEmail(): ?string

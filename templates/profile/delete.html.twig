@@ -1,0 +1,25 @@
+{% extends 'account/_layout.html.twig' %}
+
+{% block title %}Konto löschen · Miaumiau{% endblock %}
+
+{% block content %}
+    <h1>Konto löschen</h1>
+    <p>Das Löschen kann niemand rückgängig machen. Gelöscht werden:</p>
+    <ul>
+        <li>dein Konto mit E-Mail-Adresse, Spielername und Passwort,</li>
+        <li>dein Avatar und ein hochgeladenes Bild,</li>
+        <li>das Protokoll deiner Anmeldungen.</li>
+    </ul>
+    <p>Deine Spiele bleiben für die anderen Spieler erhalten. Dort steht dann „{{ constant('App\\Entity\\User::DELETED_PLAYER_NAME') }}“ statt deines Namens.</p>
+
+    {{ form_start(form, {attr: {class: 'account-form', novalidate: 'novalidate', 'data-turbo': 'false'}}) }}
+        {{ form_row(form.currentPassword) }}
+        <div>
+            <label class="inline">{{ form_widget(form.confirm) }} {{ form.confirm.vars.label }}</label>
+            {{ form_errors(form.confirm) }}
+        </div>
+        <button type="submit" class="button danger">Konto endgültig löschen</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_profile') }}">Abbrechen</a></p>
+{% endblock %}

@@ -32,7 +32,8 @@ real-time multiplayer are planned (see [Roadmap](#roadmap)).
   player draws automatically.
 - Accounts with email confirmation, "Angemeldet bleiben" and "Passwort
   vergessen". Guests can still play with a nickname and are marked "(Gast)".
-- Profile page: player name, email address, password and avatar. The avatar
+- Profile page: player name, email address, password, avatar, and deleting
+  the account. The avatar
   is a cat from a builder, or an own image when an admin allows the upload.
 - Bots think for 3 to 5 seconds and show a thought bubble.
 - Game log with the action number within the round and the elapsed round time.

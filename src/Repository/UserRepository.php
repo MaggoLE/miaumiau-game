@@ -26,7 +26,10 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     public function isPlayerNameTaken(string $playerName): bool
     {
-        return null !== $this->findOneBy(['playerNameCanonical' => User::canonicalName($playerName)]);
+        $canonical = User::canonicalName($playerName);
+
+        return $canonical === User::canonicalName(User::DELETED_PLAYER_NAME)
+            || null !== $this->findOneBy(['playerNameCanonical' => $canonical]);
     }
 
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void

@@ -4,6 +4,8 @@ namespace App\Tests\Controller;
 
 use App\Account\Avatar;
 use App\Entity\Game;
+use App\Entity\GameParticipant;
+use App\Entity\LoginEvent;
 use App\Entity\User;
 use App\Tests\ResetsDatabase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -165,6 +167,9 @@ final class ProfileTest extends WebTestCase
         $this->client->loginUser($user);
         $game = $this->createGame();
 
+        $this->changeName('Gelöschter Spieler');
+        self::assertResponseStatusCodeSame(422);
+
         $this->changeName('bERT');
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#name', 'Dieser Spielername ist schon vergeben.');
@@ -251,6 +256,67 @@ final class ProfileTest extends WebTestCase
         self::assertResponseRedirects('/anmelden');
         $this->login('anna@example.com', 'Mieze-Minka-2027');
         self::assertResponseRedirects('/');
+    }
+
+    public function testDeleteNeedsThePasswordAndTheConfirmation(): void
+    {
+        $user = $this->createUser('anna@example.com', 'Anna');
+        $this->client->loginUser($user);
+
+        $this->deleteAccount('falsch', true);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.account-form', 'Das Passwort ist falsch.');
+
+        $this->deleteAccount(self::PASSWORD, false);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.account-form', 'Bitte bestätige, dass du dein Konto löschen möchtest.');
+
+        self::assertNotNull($this->entityManager()->find(User::class, $user->getId()));
+    }
+
+    public function testDeletedAccountKeepsItsGames(): void
+    {
+        $user = $this->createUser('anna@example.com', 'Anna', uploadAllowed: true);
+        $this->login('anna@example.com', self::PASSWORD);
+        $game = $this->createGame();
+        $this->uploadImage($this->image(300, 300));
+        $image = (string) $this->reload($user)->getAvatarImage();
+        $userId = $user->getId();
+
+        $this->deleteAccount(self::PASSWORD, true);
+
+        self::assertResponseRedirects();
+        self::assertNull($this->entityManager()->find(User::class, $userId));
+        self::assertSame([], $this->entityManager()->getRepository(LoginEvent::class)->findAll());
+        self::assertFileDoesNotExist($this->avatarDir.'/'.$image);
+
+        $game = $this->entityManager()->find(Game::class, $game->getId());
+        self::assertNotNull($game);
+        $seat = $game->getSeats()[0];
+        self::assertSame(User::DELETED_PLAYER_NAME, $seat['name']);
+        self::assertNull($seat['userId']);
+        self::assertFalse($game->isGuest($seat['id']));
+        $participant = $this->entityManager()->getRepository(GameParticipant::class)->findOneBy(['game' => $game, 'bot' => false]);
+        self::assertSame(User::DELETED_PLAYER_NAME, $participant?->getName());
+        self::assertNull($participant->getUser());
+
+        // The session and the "Angemeldet bleiben" cookie are gone.
+        self::assertResponseCookieValueSame('REMEMBERME', '');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.notice-success', 'Dein Konto ist gelöscht.');
+        self::assertSelectorExists('a[href="/anmelden"]');
+        $this->login('anna@example.com', self::PASSWORD);
+        self::assertResponseRedirects('/anmelden');
+    }
+
+    private function deleteAccount(string $password, bool $confirm): void
+    {
+        $crawler = $this->client->request('GET', '/profil/loeschen');
+        $form = $crawler->selectButton('Konto endgültig löschen')->form(['delete_account[currentPassword]' => $password]);
+        if ($confirm) {
+            $form['delete_account[confirm]']->tick();
+        }
+        $this->client->submit($form);
     }
 
     private function uploadImage(UploadedFile $file): void

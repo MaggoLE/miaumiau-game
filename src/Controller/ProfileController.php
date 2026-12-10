@@ -2,12 +2,14 @@
 
 namespace App\Controller;
 
+use App\Account\AccountDeleter;
 use App\Account\AccountMailer;
 use App\Account\Avatar;
 use App\Account\AvatarImageStorage;
 use App\Entity\User;
 use App\Form\AvatarImageType;
 use App\Form\AvatarType;
+use App\Form\DeleteAccountType;
 use App\Form\EmailChangeType;
 use App\Form\PasswordChangeType;
 use App\Form\PlayerNameType;
@@ -15,6 +17,7 @@ use App\Repository\GameRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -117,6 +120,23 @@ final class ProfileController extends AbstractController
             'emailForm' => $emailForm,
             'passwordForm' => $passwordForm,
         ], new Response(status: [] === $failed ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+    }
+
+    #[Route('/profil/loeschen', name: 'app_profile_delete', methods: ['GET', 'POST'])]
+    public function delete(#[CurrentUser] User $user, Request $request, AccountDeleter $deleter, Security $security): Response
+    {
+        $form = $this->createForm(DeleteAccountType::class);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $deleter->delete($user);
+            // Ends the session and removes the "Angemeldet bleiben" cookie. The CSRF token of the form was checked already.
+            $response = $security->logout(false) ?? $this->redirectToRoute('home');
+            $this->addFlash('success', 'Dein Konto ist gelöscht. Deine Spiele bleiben mit „'.User::DELETED_PLAYER_NAME.'“ erhalten.');
+
+            return $response;
+        }
+
+        return $this->render('profile/delete.html.twig', ['form' => $form], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     #[Route('/profil/baukasten', name: 'app_profile_use_builder', methods: ['POST'])]
