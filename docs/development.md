@@ -25,6 +25,24 @@ ddev exec php bin/console doctrine:migrations:migrate --no-interaction
 ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interaction
 ```
 
+## Accounts
+
+- Mails go to Mailpit. `ddev mailpit` opens it.
+- Make a user an admin:
+
+  ```bash
+  ddev exec php bin/console app:user:role anna@example.com admin
+  ```
+
+- Delete old login log entries. A cron job should run this daily in
+  production:
+
+  ```bash
+  ddev exec php bin/console app:login-log:prune
+  ```
+
+- `MAILER_SENDER` in `.env` is the sender of the account mails.
+
 ## Checks
 
 Run these before a commit:

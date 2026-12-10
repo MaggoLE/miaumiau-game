@@ -1,0 +1,13 @@
+{% extends 'account/_layout.html.twig' %}
+
+{% block title %}Bestätigung anfordern · Miaumiau{% endblock %}
+
+{% block content %}
+    <h1>Neue Mail zur Bestätigung</h1>
+    <p class="muted">Gib die Adresse ein, mit der du dich registriert hast. Ist sie noch nicht bestätigt, schicken wir dir einen neuen Link.</p>
+
+    {{ form_start(form, {attr: {class: 'account-form', novalidate: 'novalidate'}}) }}
+        {{ form_row(form.email, {attr: {autocomplete: 'email'}}) }}
+        <button type="submit" class="button primary">Mail anfordern</button>
+    {{ form_end(form) }}
+{% endblock %}

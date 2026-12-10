@@ -13,8 +13,25 @@
     <body>
         <header class="site-header">
             <a href="{{ path('home') }}" class="logo" data-turbo-frame="_top">Miau<span>miau</span></a>
+            <nav class="account-nav">
+                {% if app.user %}
+                    <span class="account-name">{{ app.user.playerName }}</span>
+                    <form method="post" action="{{ path('app_logout') }}" data-turbo="false">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button type="submit" class="link-button">Abmelden</button>
+                    </form>
+                {% else %}
+                    <a href="{{ path('app_login') }}" data-turbo-frame="_top">Anmelden</a>
+                    <a href="{{ path('app_register') }}" data-turbo-frame="_top">Registrieren</a>
+                {% endif %}
+            </nav>
         </header>
         <main>
+            {% for type in ['success', 'error'] %}
+                {% for message in app.flashes(type) %}
+                    <p class="notice notice-{{ type }}" role="status">{{ message }}</p>
+                {% endfor %}
+            {% endfor %}
             {% block body %}{% endblock %}
         </main>
     </body>

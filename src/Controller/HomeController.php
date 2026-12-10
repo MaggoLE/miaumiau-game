@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 final class HomeController extends AbstractController
 {
@@ -28,6 +29,7 @@ final class HomeController extends AbstractController
     }
 
     #[Route('/spiel', name: 'game_create', methods: ['POST'])]
+    #[IsCsrfTokenValid('new-game')]
     public function create(#[MapRequestPayload] NewGameRequest $data, Request $request, GameManager $manager): Response
     {
         $botNames = $data->botNames();

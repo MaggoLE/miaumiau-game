@@ -1,0 +1,9 @@
+{% extends 'account/_layout.html.twig' %}
+
+{% block title %}Link ungültig · Miaumiau{% endblock %}
+
+{% block content %}
+    <h1>Der Link funktioniert nicht</h1>
+    <p>Der Link ist abgelaufen oder ungültig. Ein Link zur Bestätigung gilt 24 Stunden.</p>
+    <p><a href="{{ path('app_resend_verification') }}" class="button primary">Neue Mail anfordern</a></p>
+{% endblock %}

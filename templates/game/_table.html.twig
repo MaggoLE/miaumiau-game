@@ -91,6 +91,7 @@
 
         {% if t.needsStartWish %}
             <form method="post" action="{{ path('game_wish', {id: t.gameId}) }}" class="start-wish">
+                <input type="hidden" name="_token" value="{{ csrf_token('table') }}">
                 <p>Die Startkarte ist ein Bube: Wünsch dir eine Farbe. Du musst sie dann selbst bedienen.</p>
                 {% for suit in t.suits %}
                     <button type="submit" name="suit" value="{{ suit.value }}" class="button suit {{ suit.red ? 'red' : 'black' }}">{{ suit.symbol }} {{ suit.label }}</button>
@@ -99,6 +100,7 @@
         {% endif %}
 
         <form method="post" action="{{ path('game_play', {id: t.gameId}) }}" class="hand-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('table') }}">
             {% if t.myTurn and not t.needsStartWish %}
                 <div class="calls" role="radiogroup" aria-label="Ansage">
                     <span class="muted">Ansage:</span>
@@ -142,6 +144,7 @@
 
         {% if t.myTurn and not t.needsStartWish %}
             <form method="post" action="{{ path('game_draw', {id: t.gameId}) }}" class="draw-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('table') }}">
                 <button type="submit" class="button">
                     {{ t.pendingDraw > 0 ? t.pendingDraw ~ (t.pendingDraw == 1 ? ' Karte' : ' Karten') ~ ' ziehen' : 'Karte ziehen' }}
                 </button>
@@ -194,6 +197,7 @@
                         <p>Gleichstand! <strong>{{ t.tiebreak|join(' und ') }}</strong> spielen eine Entscheidungsrunde.</p>
                     {% endif %}
                     <form method="post" action="{{ path('game_next_round', {id: t.gameId}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('table') }}">
                         <button type="submit" class="button primary">{{ t.tiebreak ? 'Entscheidungsrunde starten' : 'Nächste Runde' }}</button>
                     </form>
                 {% endif %}
@@ -201,5 +205,7 @@
         </div>
     {% endif %}
 
-    <form method="post" action="{{ path('game_advance', {id: t.gameId}) }}" data-table-target="advance" hidden></form>
+    <form method="post" action="{{ path('game_advance', {id: t.gameId}) }}" data-table-target="advance" hidden>
+        <input type="hidden" name="_token" value="{{ csrf_token('table') }}">
+    </form>
 </div>

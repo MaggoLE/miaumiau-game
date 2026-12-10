@@ -1,0 +1,9 @@
+{% extends 'account/_layout.html.twig' %}
+
+{% block title %}Mail verschickt · Miaumiau{% endblock %}
+
+{% block content %}
+    <h1>Schau in dein Postfach</h1>
+    <p>Wir haben dir eine Mail mit einem Link geschickt. Klicke auf den Link, um deine E-Mail-Adresse zu bestätigen. Der Link gilt 24 Stunden.</p>
+    <p class="muted">Keine Mail bekommen? Schau auch im Spam-Ordner nach, oder <a href="{{ path('app_resend_verification') }}">fordere eine neue Mail an</a>.</p>
+{% endblock %}

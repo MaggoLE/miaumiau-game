@@ -1,0 +1,17 @@
+{% extends 'account/_layout.html.twig' %}
+
+{% block title %}Registrieren · Miaumiau{% endblock %}
+
+{% block content %}
+    <h1>Registrieren</h1>
+    <p class="muted">Mit einem Konto kannst du deine Spiele von jedem Gerät aus fortsetzen. Nach der Registrierung bekommst du eine Mail mit einem Link zur Bestätigung.</p>
+
+    {{ form_start(form, {attr: {class: 'account-form', novalidate: 'novalidate'}}) }}
+        {{ form_row(form.email, {attr: {autocomplete: 'email'}}) }}
+        {{ form_row(form.playerName) }}
+        {{ form_row(form.plainPassword) }}
+        <button type="submit" class="button primary">Konto anlegen</button>
+    {{ form_end(form) }}
+
+    <p class="muted">Schon registriert? <a href="{{ path('app_login') }}">Anmelden</a></p>
+{% endblock %}

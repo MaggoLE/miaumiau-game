@@ -135,6 +135,42 @@ The clock comes from `Psr\Clock\ClockInterface`, so tests can control the time.
 Every POST redirects to the table with status 303. Errors such as an illegal
 move appear as a flash message.
 
+Every form sends a CSRF token in the field `_token`: `new-game` for the new
+game form, `table` for all forms of the table. `#[IsCsrfTokenValid]` on the
+controllers checks it. A request without a valid token gets status 403.
+
+### Accounts
+
+- `User` (table `user`): email address (unique, lower case), player name
+  (unique without regard to case, through `playerNameCanonical`), password
+  hash, roles, confirmed or not, time of the last login.
+- Groups: `ROLE_USER` for every player, `ROLE_ADMIN` for admins. The
+  role hierarchy gives admins `ROLE_USER` too. Only the command
+  `app:user:role <email> admin|player` changes the group.
+- `LoginEvent` (table `login_event`): one entry per login or failed attempt of
+  an existing user, with an anonymized IP address. `App\Security\LoginRecorder`
+  writes it and sets the time of the last login. `app:login-log:prune` deletes
+  entries older than 90 days (option `--days`).
+- `App\Security\UserChecker` refuses the login of an unconfirmed user. It runs
+  after the password check, so the message does not reveal registered
+  addresses.
+- `App\Account\AccountMailer` sends the confirmation mail. The link is signed
+  with `UriSigner`, expires after 24 hours and contains a hash of the email
+  address, so it does not work after a change of the address.
+
+| Route | Method | Action |
+|-------|--------|--------|
+| `/registrieren` | GET, POST | Registration form |
+| `/registrieren/mail-verschickt` | GET | "Check your mailbox" |
+| `/konto/bestaetigen` | GET | Signed link from the mail |
+| `/konto/bestaetigung-anfordern` | GET, POST | New confirmation mail, at most 3 per hour and address |
+| `/anmelden` | GET, POST | Login, handled by `form_login` |
+| `/abmelden` | POST | Logout, with CSRF token |
+
+The firewall in `config/packages/security.yaml` uses `form_login`,
+`remember_me` (30 days) and `login_throttling` (5 attempts per minute).
+`/admin` needs `ROLE_ADMIN`.
+
 The session holds the player ID per game (`players`). A request for a game
 that is not in the session gets status 403. The session also remembers the
 nickname, the bot count and the bot names for the next new game.

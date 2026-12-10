@@ -8,8 +8,26 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ## [Unreleased]
 
+### Security
+
+- All forms send a CSRF token. The server rejects a new game or a move
+  without a valid token with status 403. This uses `symfony/security-bundle`.
+
 ### Added
 
+- Accounts: registration with email address, unique player name and password.
+  A mail with a link confirms the email address. The link is valid for 24
+  hours. Login works only after the confirmation.
+- Login and logout, with "Angemeldet bleiben" for 30 days. After 5 failed
+  attempts per minute, the login is blocked for a while.
+- New mail with a confirmation link on request, at most 3 mails per hour for
+  an address. The answer is the same for every address.
+- Two groups: players and admins. The command `app:user:role` puts a user into
+  a group. Nobody can become an admin in the web interface.
+- Login log with time, result, anonymized IP address and browser of every
+  login and failed attempt. The command `app:login-log:prune` deletes entries
+  older than 90 days.
+- The interface and the validation messages use German as default locale.
 - Project section in `AGENTS.md`: DDEV commands, languages, rule book, stored
   games, test and browser notes, workflow.
 

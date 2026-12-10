@@ -90,7 +90,7 @@ final class GameControllerTest extends WebTestCase
         self::assertSelectorTextContains('.calls', '„Miau“');
         self::assertSelectorTextContains('.calls', '„Miau Miau“');
 
-        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'none']);
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'none']);
         self::assertResponseRedirects('/spiel/'.$game->getId());
         $this->client->followRedirect();
 
@@ -106,7 +106,7 @@ final class GameControllerTest extends WebTestCase
             $state->discardPile = [Card::fromCode('H10')];
         });
 
-        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'CJ|H', 'call' => 'none']);
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'CJ|H', 'call' => 'none']);
         $this->client->followRedirect();
 
         self::assertSame(Suit::Hearts, $this->reload($game)->getMatch()->currentRound()?->state()->wish);
@@ -121,7 +121,7 @@ final class GameControllerTest extends WebTestCase
             $state->discardPile = [Card::fromCode('H10')];
         });
 
-        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'S9', 'call' => 'none']);
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'S9', 'call' => 'none']);
         $this->client->followRedirect();
 
         self::assertSelectorTextContains('.flash', 'Regel PLAY-01');
@@ -136,7 +136,7 @@ final class GameControllerTest extends WebTestCase
             $state->discardPile = [Card::fromCode('H10')];
         });
 
-        $this->client->request('POST', '/spiel/'.$game->getId().'/ziehen');
+        $this->post('/spiel/'.$game->getId().'/ziehen');
 
         self::assertCount(2, $this->hand($game, $me));
     }
@@ -150,7 +150,7 @@ final class GameControllerTest extends WebTestCase
             $state->discardPile = [Card::fromCode('H10')];
         });
 
-        $this->client->request('POST', '/spiel/'.$game->getId().'/weiter');
+        $this->post('/spiel/'.$game->getId().'/weiter');
 
         self::assertSame(['S8'], $this->hand($game, 'bot-1'));
     }
@@ -164,11 +164,11 @@ final class GameControllerTest extends WebTestCase
         });
 
         // A request before the deadline does nothing.
-        $this->client->request('POST', '/spiel/'.$game->getId().'/weiter');
+        $this->post('/spiel/'.$game->getId().'/weiter');
         self::assertCount(1, $this->hand($game, $me));
 
         self::mockTime('+11 seconds');
-        $this->client->request('POST', '/spiel/'.$game->getId().'/weiter');
+        $this->post('/spiel/'.$game->getId().'/weiter');
         self::assertCount(2, $this->hand($game, $me));
     }
 
@@ -182,7 +182,7 @@ final class GameControllerTest extends WebTestCase
         });
 
         self::mockTime('+75 seconds');
-        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'HQ', 'call' => 'none']);
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'HQ', 'call' => 'none']);
         $crawler = $this->client->followRedirect();
 
         $newest = $crawler->filter('.log li')->first();
@@ -208,6 +208,31 @@ final class GameControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('.status', 'Runde 1 von 3');
         self::assertSelectorTextContains('.me', '0 Strafpunkte');
+    }
+
+    public function testMoveWithoutCsrfTokenIsRejected(): void
+    {
+        $game = $this->createGame(timeLimit: 0);
+        $me = $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('HQ', 'C7', 'DK');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'HQ', 'call' => 'none']);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'HQ', 'call' => 'none', '_token' => 'wrong']);
+        self::assertResponseStatusCodeSame(403);
+
+        self::assertSame(['HQ', 'C7', 'DK'], $this->hand($game, $me));
+    }
+
+    public function testNewGameWithoutCsrfTokenIsRejected(): void
+    {
+        $this->client->request('POST', '/spiel', ['nickname' => 'Anna']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertCount(0, $this->entityManager()->getRepository(Game::class)->findAll());
     }
 
     public function testTimeLimitCanBeOff(): void
@@ -240,7 +265,7 @@ final class GameControllerTest extends WebTestCase
 
         $actionsBefore = $this->reload($game)->getRoundActions();
         self::mockTime('+754 seconds');
-        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'HJ|C', 'call' => 'maumau']);
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'HJ|C', 'call' => 'maumau']);
         $this->client->followRedirect();
 
         // Playing the jack, the call and the end of the round are three actions.
@@ -273,11 +298,23 @@ final class GameControllerTest extends WebTestCase
     }
 
     /**
+     * Sends a form like the browser does: with the CSRF token of the page that shows the form.
+     *
+     * @param array<string, mixed> $parameters
+     */
+    private function post(string $uri, array $parameters = []): void
+    {
+        $formPage = '/spiel' === $uri ? '/' : preg_replace('#^(/spiel/[^/]+)/.*$#', '$1', $uri);
+        $token = $this->client->request('GET', $formPage)->filter('input[name=_token]')->attr('value');
+        $this->client->request('POST', $uri, ['_token' => $token, ...$parameters]);
+    }
+
+    /**
      * @param list<string> $botNames
      */
     private function createGame(int $bots = 3, int $timeLimit = 10, array $botNames = [], string $mode = 'single_round', int $roundCount = 5): Game
     {
-        $this->client->request('POST', '/spiel', [
+        $this->post('/spiel', [
             'nickname' => 'Anna',
             'bots' => $bots,
             'mode' => $mode,

@@ -24,7 +24,27 @@ body {
 
 .site-header {
     padding: .75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
 }
+
+.account-nav { display: flex; align-items: center; gap: 1rem; color: #fff; }
+.account-nav a, .link-button { color: #fff; font: inherit; font-weight: 600; }
+.account-nav form { margin: 0; }
+.link-button { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.account-name { opacity: .85; }
+
+.notice {
+    max-width: 34rem;
+    margin: 0 auto 1rem;
+    padding: .6rem 1rem;
+    border-radius: var(--radius);
+    font-weight: 600;
+    background: var(--paper);
+}
+.notice-error { background: #fde2e1; }
 
 .logo {
     font-size: 1.5rem;
@@ -72,6 +92,21 @@ main { padding: 0 1.5rem 2rem; }
     font: inherit; padding: .5rem; border: 1px solid #c9d1d6; border-radius: 6px;
 }
 .new-game fieldset { border: 1px solid #dfe5e8; border-radius: 6px; display: grid; gap: .5rem; }
+
+/* Account pages */
+
+.account { max-width: 30rem; margin: 2rem auto; }
+.account h1 { margin-top: 0; }
+.account-form { display: grid; gap: 1rem; }
+.account-form > div { display: grid; gap: .3rem; }
+.account-form label { font-weight: 600; }
+.account-form label.inline { display: inline-flex; gap: .4rem; font-weight: 400; }
+.account-form input[type=text], .account-form input[type=email], .account-form input[type=password] {
+    font: inherit; padding: .5rem; border: 1px solid #c9d1d6; border-radius: 6px;
+}
+.account-form .help-text, .account-form [id$=_help] { color: var(--muted); font-size: .85rem; }
+.account-form ul { margin: 0; padding-left: 1.1rem; color: var(--red); font-size: .9rem; }
+.form-error { color: var(--red); font-weight: 600; }
 
 /* Cards */
 

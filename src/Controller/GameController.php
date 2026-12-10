@@ -19,8 +19,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 #[Route('/spiel/{id}', requirements: ['id' => Requirement::UUID])]
+#[IsCsrfTokenValid('table', methods: ['POST'])]
 final class GameController extends AbstractController
 {
     public function __construct(

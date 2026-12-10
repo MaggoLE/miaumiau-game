@@ -6,6 +6,7 @@
     <p class="muted">Mau Mau mit zwei Decks, Ziehketten, Doppeln und Strafpunkten. Die Regeln stehen in <code>Game-Rules.md</code>.</p>
 
     <form method="post" action="{{ path('game_create') }}" class="new-game" data-controller="new-game">
+        <input type="hidden" name="_token" value="{{ csrf_token('new-game') }}">
         <label>
             Dein Nickname
             <input type="text" name="nickname" value="{{ nickname }}" maxlength="20" required autofocus>
