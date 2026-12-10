@@ -11,11 +11,12 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Sends the mails with signed links: email confirmation for now.
+ * Sends the mails with signed links: email confirmation and password reset.
  */
 final readonly class AccountMailer
 {
     public const string VERIFICATION_LIFETIME = 'PT24H';
+    public const string PASSWORD_RESET_LIFETIME = 'PT1H';
 
     public function __construct(
         private MailerInterface $mailer,
@@ -46,8 +47,33 @@ final readonly class AccountMailer
             ->context(['playerName' => $user->getPlayerName(), 'url' => $url]));
     }
 
+    public function sendPasswordReset(User $user): void
+    {
+        $url = $this->uriSigner->sign(
+            $this->urlGenerator->generate('app_reset_password', [
+                'id' => (string) $user->getId(),
+                // The link stops working when the password changes, so it can be used only once.
+                'check' => self::passwordCheck($user),
+            ], UrlGeneratorInterface::ABSOLUTE_URL),
+            new \DateInterval(self::PASSWORD_RESET_LIFETIME),
+        );
+
+        $this->mailer->send((new TemplatedEmail())
+            ->from(Address::create($this->sender))
+            ->to(new Address($user->getEmail(), $user->getPlayerName()))
+            ->subject('Neues Passwort für Miaumiau')
+            ->htmlTemplate('email/reset_password.html.twig')
+            ->textTemplate('email/reset_password.txt.twig')
+            ->context(['playerName' => $user->getPlayerName(), 'url' => $url]));
+    }
+
     public static function emailCheck(string $email): string
     {
         return substr(hash('sha256', $email), 0, 16);
+    }
+
+    public static function passwordCheck(User $user): string
+    {
+        return substr(hash('sha256', $user->getPassword()), 0, 16);
     }
 }

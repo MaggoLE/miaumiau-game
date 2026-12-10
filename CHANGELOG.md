@@ -28,6 +28,10 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   login and failed attempt. The command `app:login-log:prune` deletes entries
   older than 90 days.
 - The interface and the validation messages use German as default locale.
+- "Passwort vergessen": a mail with a link to set a new password. The link
+  is valid for 1 hour and only once. The answer is the same for every
+  address, and an address gets at most 3 mails per hour. Setting a new
+  password also confirms the email address.
 - A logged-in player plays with the player name of the account and can open
   the game in any browser after logging in.
 - Guests are marked with "(Gast)" at the table. A guest cannot use a name that

@@ -6,3 +6,8 @@ rate_limiter:
             policy: sliding_window
             limit: 3
             interval: '1 hour'
+        # Mails with a password reset link, per email address
+        password_reset:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'

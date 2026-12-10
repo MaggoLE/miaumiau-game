@@ -107,6 +107,7 @@ main { padding: 0 1.5rem 2rem; }
 .account-form .help-text, .account-form [id$=_help] { color: var(--muted); font-size: .85rem; }
 .account-form ul { margin: 0; padding-left: 1.1rem; color: var(--red); font-size: .9rem; }
 .form-error { color: var(--red); font-weight: 600; }
+.forgot-link { font-size: .85rem; justify-self: end; }
 
 /* Table: guests */
 

@@ -21,6 +21,7 @@
         <div>
             <label for="password">Passwort</label>
             <input type="password" id="password" name="password" autocomplete="current-password" required>
+            <a href="{{ path('app_forgot_password') }}" class="forgot-link">Passwort vergessen?</a>
         </div>
         <label class="inline"><input type="checkbox" name="_remember_me" value="1"> Angemeldet bleiben (30 Tage)</label>
         <button type="submit" class="button primary">Anmelden</button>

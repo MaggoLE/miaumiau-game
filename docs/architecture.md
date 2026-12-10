@@ -157,6 +157,10 @@ controllers checks it. A request without a valid token gets status 403.
 - `App\Account\AccountMailer` sends the confirmation mail. The link is signed
   with `UriSigner`, expires after 24 hours and contains a hash of the email
   address, so it does not work after a change of the address.
+- The password reset link is signed the same way, expires after 1 hour and
+  contains a hash of the current password hash. A new password makes the link
+  useless, so it works only once. A new password also ends the "Angemeldet
+  bleiben" cookies, because their signature includes the password hash.
 
 | Route | Method | Action |
 |-------|--------|--------|
@@ -164,6 +168,9 @@ controllers checks it. A request without a valid token gets status 403.
 | `/registrieren/mail-verschickt` | GET | "Check your mailbox" |
 | `/konto/bestaetigen` | GET | Signed link from the mail |
 | `/konto/bestaetigung-anfordern` | GET, POST | New confirmation mail, at most 3 per hour and address |
+| `/passwort-vergessen` | GET, POST | Request a password reset link, at most 3 per hour and address |
+| `/passwort-vergessen/mail-verschickt` | GET | "Check your mailbox" |
+| `/passwort-neu` | GET, POST | Signed link from the mail: set a new password |
 | `/anmelden` | GET, POST | Login, handled by `form_login` |
 | `/abmelden` | POST | Logout, with CSRF token |
 
