@@ -18,6 +18,7 @@ final class HomeController extends AbstractController
         return $this->render('home/index.html.twig', [
             'nickname' => $request->getSession()->get('nickname', ''),
             'botNames' => GameManager::BOT_NAMES,
+            'timeLimits' => NewGameRequest::TIME_LIMITS,
         ]);
     }
 

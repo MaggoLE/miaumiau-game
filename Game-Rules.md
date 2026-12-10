@@ -167,7 +167,7 @@ Online werden Ansagen per Button gemacht. Der Button wird **vor dem Bestätigen 
 
 ## 10. Online (`ONLINE`)
 
-- **ONLINE-01 – Zeitlimit:** Jeder Zug hat ein Zeitlimit von `cfg.turn_time_limit`.
+- **ONLINE-01 – Zeitlimit:** Jeder Zug hat ein Zeitlimit von `cfg.turn_time_limit`. Das Zeitlimit kann auch ausgeschaltet werden, dann hat jeder Zug beliebig viel Zeit.
 - **ONLINE-02 – Zeit abgelaufen:** Läuft die Zeit ab, wird automatisch gezogen: bei offener Ziehkette die ganze Kette (`CHAIN-04`), sonst 1 Karte (`DRAW-01`).
 - **ONLINE-03 – Verbindungsabbruch:** Ein Spieler, der die Verbindung verliert, scheidet aus. Seine Handkarten werden in den Ziehstapel gemischt. Die übrigen Spieler spielen weiter.
 - **ONLINE-04 – Letzter Spieler:** Bleibt nur noch ein Spieler übrig, gewinnt er die Runde automatisch.
@@ -181,7 +181,7 @@ Online werden Ansagen per Button gemacht. Der Button wird **vor dem Bestätigen 
 | `cfg.start_player`    | `rotate`, `random`             | `rotate`     | `SETUP-05`  |
 | `cfg.match_mode`      | `single_round`, `score_limit`  | `single_round` | `MATCH-01` |
 | `cfg.score_limit`     | Strafpunkte, z. B. 500         | 500          | `MATCH-01`  |
-| `cfg.turn_time_limit` | Sekunden, höchstens 10         | 10           | `ONLINE-01` |
+| `cfg.turn_time_limit` | Sekunden, höchstens 60, oder aus | 30         | `ONLINE-01` |
 
 Einstellungen werden beim Anlegen einer Partie festgelegt und gelten dann für die ganze Partie.
 
@@ -230,3 +230,4 @@ ddev exec php bin/phpunit --testdox
 | 2026-12-10 | Erste strukturierte Fassung aus der ursprünglichen Regelliste und den Klarstellungen im Chat. |
 | 2026-12-10 | Regel-Engine umgesetzt, alle Regeln mit Tests. Abschnitt „Umsetzung im Code“ ergänzt. |
 | 2026-12-10 | Offene Punkte entschieden: `JACK-05` (Bube als Startkarte, statt Vorschlag OP-1), `CALL-01` (OP-2), `END-03` (OP-3), `MATCH-02` (OP-4), `MATCH-03` (Entscheidungsrunde, statt Vorschlag OP-5). |
+| 2026-12-10 | `ONLINE-01`: Zeitlimit bis 60 Sekunden oder aus, Standard 30 Sekunden (vorher höchstens 10 Sekunden). |

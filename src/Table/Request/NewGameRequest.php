@@ -9,6 +9,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class NewGameRequest
 {
+    public const array TIME_LIMITS = [0, 10, 15, 20, 30, 45, 60];
+
     public function __construct(
         #[Assert\NotBlank]
         #[Assert\Length(max: 20)]
@@ -21,8 +23,9 @@ final class NewGameRequest
         public int $scoreLimit = 500,
         #[Assert\Choice(callback: [StartPlayerMode::class, 'values'])]
         public string $startPlayer = 'rotate',
-        #[Assert\Range(min: 3, max: MatchSettings::MAX_TURN_TIME_LIMIT)]
-        public int $timeLimit = MatchSettings::MAX_TURN_TIME_LIMIT,
+        /** Seconds per turn, 0 turns the time limit off */
+        #[Assert\Choice(choices: self::TIME_LIMITS)]
+        public int $timeLimit = 30,
     ) {
     }
 
@@ -32,7 +35,7 @@ final class NewGameRequest
             StartPlayerMode::from($this->startPlayer),
             MatchMode::from($this->mode),
             $this->scoreLimit,
-            $this->timeLimit,
+            0 === $this->timeLimit ? null : $this->timeLimit,
         );
     }
 }

@@ -146,6 +146,25 @@ final class GameControllerTest extends WebTestCase
         self::assertCount(2, $this->hand($game, $me));
     }
 
+    public function testTimeLimitCanBeOff(): void
+    {
+        $game = $this->createGame(timeLimit: 0);
+
+        $game = $this->reload($game);
+        self::assertNull($game->getMatch()->settings->turnTimeLimit);
+        self::assertNull($game->getTurnDeadline());
+
+        $this->client->request('GET', '/spiel/'.$game->getId());
+        self::assertSelectorNotExists('.timer');
+    }
+
+    public function testTimeLimitOfOneMinute(): void
+    {
+        $game = $this->createGame(timeLimit: 60);
+
+        self::assertSame(60, $this->reload($game)->getMatch()->settings->turnTimeLimit);
+    }
+
     public function testFinishedRoundShowsTheResult(): void
     {
         $game = $this->createGame(bots: 1);
@@ -164,7 +183,7 @@ final class GameControllerTest extends WebTestCase
         self::assertSelectorTextContains('.result .winner', 'Anna');
     }
 
-    private function createGame(int $bots = 3): Game
+    private function createGame(int $bots = 3, int $timeLimit = 10): Game
     {
         $this->client->request('POST', '/spiel', [
             'nickname' => 'Anna',
@@ -172,7 +191,7 @@ final class GameControllerTest extends WebTestCase
             'mode' => 'single_round',
             'scoreLimit' => 500,
             'startPlayer' => 'rotate',
-            'timeLimit' => 10,
+            'timeLimit' => $timeLimit,
         ]);
         self::assertResponseRedirects();
 

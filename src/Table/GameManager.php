@@ -175,8 +175,9 @@ final readonly class GameManager
         }
 
         $now = $this->clock->now();
+        $limit = $match->settings->turnTimeLimit;
         $humanOnTurn = !$round->isFinished() && !$game->isBot($round->currentPlayerId());
-        $game->setTurnDeadline($humanOnTurn ? $now->modify(\sprintf('+%d seconds', $match->settings->turnTimeLimit)) : null);
+        $game->setTurnDeadline($humanOnTurn && null !== $limit ? $now->modify(\sprintf('+%d seconds', $limit)) : null);
         $game->storeMatch($match, $now);
     }
 }

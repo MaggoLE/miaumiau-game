@@ -5,7 +5,7 @@
      data-controller="table"
      data-table-bot-turn-value="{{ t.botTurn ? 'true' : 'false' }}"
      data-table-deadline-value="{{ t.deadline ?? 0 }}"
-     data-table-time-limit-value="{{ t.timeLimit }}">
+     data-table-time-limit-value="{{ t.timeLimit ?? 0 }}">
 
     {% for message in app.flashes('table') %}
         <p class="flash">{{ message }}</p>

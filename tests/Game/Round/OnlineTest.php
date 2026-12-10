@@ -8,14 +8,15 @@ use PHPUnit\Framework\Attributes\TestDox;
 
 final class OnlineTest extends RoundTestCase
 {
-    #[TestDox('ONLINE-01: the turn time limit is 10 seconds by default and at most 10 seconds')]
+    #[TestDox('ONLINE-01: the turn time limit is 30 seconds by default, at most 60 seconds, or off')]
     public function testTimeLimit(): void
     {
-        self::assertSame(10, new MatchSettings()->turnTimeLimit);
-        self::assertSame(5, new MatchSettings(turnTimeLimit: 5)->turnTimeLimit);
+        self::assertSame(30, new MatchSettings()->turnTimeLimit);
+        self::assertSame(60, new MatchSettings(turnTimeLimit: 60)->turnTimeLimit);
+        self::assertNull(new MatchSettings(turnTimeLimit: null)->turnTimeLimit);
 
         $this->expectException(\InvalidArgumentException::class);
-        new MatchSettings(turnTimeLimit: 11);
+        new MatchSettings(turnTimeLimit: 61);
     }
 
     #[TestDox('ONLINE-02: when the time is up, the player draws 1 card')]

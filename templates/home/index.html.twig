@@ -37,8 +37,12 @@
         </fieldset>
 
         <label>
-            Zeit pro Zug (Sekunden)
-            <input type="number" name="timeLimit" value="10" min="3" max="10">
+            Zeit pro Zug
+            <select name="timeLimit">
+                {% for seconds in timeLimits %}
+                    <option value="{{ seconds }}" {{ seconds == 30 ? 'selected' }}>{{ seconds == 0 ? 'Aus, kein Zeitlimit' : seconds ~ ' Sekunden' }}</option>
+                {% endfor %}
+            </select>
         </label>
 
         <button type="submit" class="button primary">Spiel starten</button>
