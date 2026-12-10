@@ -41,6 +41,7 @@ final readonly class TableView
                 'id' => $player->id,
                 'name' => $game->seatName($player->id),
                 'bot' => $game->isBot($player->id),
+                'guest' => $game->isGuest($player->id),
                 'me' => $player->id === $viewerId,
                 'cards' => $player->handSize(),
                 'current' => !$round->isFinished() && $round->currentPlayerId() === $player->id,

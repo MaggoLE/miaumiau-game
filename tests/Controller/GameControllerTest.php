@@ -3,9 +3,12 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Game;
+use App\Entity\GameParticipant;
+use App\Entity\User;
 use App\Game\Card\Card;
 use App\Game\Card\Suit;
 use App\Game\Round\RoundState;
+use App\Tests\ResetsDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -14,13 +17,16 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 final class GameControllerTest extends WebTestCase
 {
     use ClockSensitiveTrait;
+    use ResetsDatabase;
+
+    private const string PASSWORD = 'Kater-Karlo-2026';
 
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->entityManager()->getConnection()->executeStatement('DELETE FROM game');
+        self::resetDatabase();
         self::mockTime('2026-12-10 12:00:00');
     }
 
@@ -281,6 +287,104 @@ final class GameControllerTest extends WebTestCase
         self::assertSelectorExists('.opponents .seat-cards.revealed .card[title="Kreuz 10"]');
         self::assertSelectorExists('.opponents .seat-cards.revealed .card[title="Pik As"]');
         self::assertSelectorExists('.result .result-cards .card[title="Kreuz 10"]');
+
+        // The result is stored for the statistics.
+        $game = $this->reload($game);
+        self::assertEquals(new \DateTimeImmutable('2026-12-10 12:12:34'), $game->getFinishedAt());
+        $results = [];
+        foreach ($game->getParticipants() as $participant) {
+            $results[$participant->getName()] = [$participant->getPenaltyPoints(), $participant->isWon()];
+        }
+        ksort($results);
+        self::assertSame(['Anna' => [0, true], 'Minka' => [42, false]], $results);
+    }
+
+    public function testGuestCannotTakeTheNameOfAnAccount(): void
+    {
+        $this->createUser('anna@example.com', 'Anna');
+
+        $this->post('/spiel', $this->newGameData(['nickname' => 'aNNa']));
+
+        self::assertResponseRedirects('/');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.notice-error', 'Den Namen „aNNa“ trägt schon ein Konto.');
+        self::assertCount(0, $this->entityManager()->getRepository(Game::class)->findAll());
+    }
+
+    public function testGuestIsMarkedAtTheTable(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $this->client->request('GET', '/spiel/'.$game->getId());
+
+        self::assertSelectorTextContains('.me', 'Anna (Gast)');
+        self::assertSelectorTextNotContains('.opponents', '(Gast)');
+        self::assertNull($this->humanParticipant($game)->getUser());
+    }
+
+    public function testLoggedInPlayerPlaysWithTheAccount(): void
+    {
+        $user = $this->createUser('bert@example.com', 'Bert');
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/');
+        self::assertSelectorTextContains('.playing-as', 'Du spielst als Bert.');
+        self::assertSelectorNotExists('input[name=nickname]');
+
+        $this->post('/spiel', $this->newGameData(['nickname' => '']));
+        $game = $this->onlyGame();
+        self::assertSame('Bert', $game->getSeats()[0]['name']);
+        self::assertSame($user->getId()->toRfc4122(), $game->getSeats()[0]['userId']);
+        self::assertSame('bert@example.com', $this->humanParticipant($game)->getUser()?->getEmail());
+
+        $this->client->request('GET', '/spiel/'.$game->getId());
+        self::assertSelectorTextContains('.me', 'Bert ·');
+        self::assertSelectorTextNotContains('.me', '(Gast)');
+    }
+
+    public function testAccountOpensItsGameInAnotherBrowser(): void
+    {
+        $bert = $this->createUser('bert@example.com', 'Bert');
+        $this->client->loginUser($bert);
+        $this->post('/spiel', $this->newGameData());
+        $game = $this->onlyGame();
+
+        self::ensureKernelShutdown();
+        $otherBrowser = self::createClient();
+        $otherBrowser->loginUser($bert);
+        $otherBrowser->request('GET', '/spiel/'.$game->getId());
+        self::assertResponseIsSuccessful();
+
+        $otherBrowser->loginUser($this->createUser('carla@example.com', 'Carla'));
+        $otherBrowser->request('GET', '/spiel/'.$game->getId());
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testLoginTakesOverTheGamesOfTheGuest(): void
+    {
+        $this->createUser('bert@example.com', 'Bert');
+        $game = $this->createGame(bots: 1);
+
+        $crawler = $this->client->request('GET', '/anmelden');
+        $this->client->submit($crawler->selectButton('Anmelden')->form(['email' => 'bert@example.com', 'password' => self::PASSWORD]));
+        self::assertResponseRedirects('/');
+
+        $game = $this->reload($game);
+        self::assertSame('Bert', $game->getSeats()[0]['name']);
+        self::assertFalse($game->isGuest($game->getSeats()[0]['id']));
+        $participant = $this->humanParticipant($game);
+        self::assertSame('Bert', $participant->getName());
+        self::assertSame('bert@example.com', $participant->getUser()?->getEmail());
+
+        // After the logout the game belongs to the account, not to the browser.
+        $crawler = $this->client->request('GET', '/');
+        $this->client->submit($crawler->selectButton('Abmelden')->form());
+        $this->client->request('GET', '/spiel/'.$game->getId());
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser($this->entityManager()->getRepository(User::class)->findOneBy(['email' => 'bert@example.com']));
+        $this->client->request('GET', '/spiel/'.$game->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.me', 'Bert');
     }
 
     public function testThinkingBotIsMarked(): void
@@ -314,22 +418,63 @@ final class GameControllerTest extends WebTestCase
      */
     private function createGame(int $bots = 3, int $timeLimit = 10, array $botNames = [], string $mode = 'single_round', int $roundCount = 5): Game
     {
-        $this->post('/spiel', [
-            'nickname' => 'Anna',
+        $this->post('/spiel', $this->newGameData([
             'bots' => $bots,
             'mode' => $mode,
-            'scoreLimit' => 500,
             'roundCount' => $roundCount,
-            'startPlayer' => 'rotate',
             'timeLimit' => $timeLimit,
             'botNames' => $botNames,
-        ]);
+        ]));
         self::assertResponseRedirects();
 
+        return $this->onlyGame();
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function newGameData(array $data = []): array
+    {
+        return [...[
+            'nickname' => 'Anna',
+            'bots' => 1,
+            'mode' => 'single_round',
+            'scoreLimit' => 500,
+            'roundCount' => 5,
+            'startPlayer' => 'rotate',
+            'timeLimit' => 0,
+            'botNames' => [],
+        ], ...$data];
+    }
+
+    private function humanParticipant(Game $game): GameParticipant
+    {
+        return $this->entityManager()->getRepository(GameParticipant::class)->findOneBy(['game' => $game, 'bot' => false])
+            ?? throw new \LogicException('The game has no human player.');
+    }
+
+    private function onlyGame(): Game
+    {
+        $this->entityManager()->clear();
         $games = $this->entityManager()->getRepository(Game::class)->findAll();
         self::assertCount(1, $games);
 
         return $games[0];
+    }
+
+    private function createUser(string $email, string $playerName): User
+    {
+        $user = new User(new \DateTimeImmutable('2026-12-01'));
+        $user->setEmail($email);
+        $user->setPlayerName($playerName);
+        $user->setPassword(self::getContainer()->get('security.user_password_hasher')->hashPassword($user, self::PASSWORD));
+        $user->markVerified();
+        $this->entityManager()->persist($user);
+        $this->entityManager()->flush();
+
+        return $user;
     }
 
     /**

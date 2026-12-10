@@ -16,7 +16,7 @@
         {% for seat in t.seats|filter(s => not s.me) %}
             <div class="seat {{ seat.current ? 'current' }} {{ seat.active ? '' : 'left' }}">
                 <div class="seat-name">
-                    {{ seat.bot ? '🤖' : '🙂' }} {{ seat.name }}
+                    {{ seat.bot ? '🤖' : '🙂' }} {{ seat.name }}{% if seat.guest %} <span class="guest-mark">(Gast)</span>{% endif %}
                     {% if seat.current and seat.bot %}<span class="thinking" title="{{ seat.name }} denkt nach">💭</span>{% endif %}
                 </div>
                 <div class="seat-cards {{ seat.revealed is not null ? 'revealed' }}">
@@ -84,7 +84,7 @@
     {% set me = t.seats|filter(s => s.me)|first %}
     <section class="me {{ t.myTurn ? 'current' }}">
         <div class="seat-name">
-            {{ me.name }} · {{ me.cards }} {{ me.cards == 1 ? 'Karte' : 'Karten' }}
+            {{ me.name }}{% if me.guest %} <span class="guest-mark">(Gast)</span>{% endif %} · {{ me.cards }} {{ me.cards == 1 ? 'Karte' : 'Karten' }}
             {% if t.showTotals %} · {{ me.total }} Strafpunkte{% endif %}
             {% if me.skips > 0 %} · du setzt {{ me.skips }}× aus{% endif %}
         </div>

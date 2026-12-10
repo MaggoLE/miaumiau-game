@@ -4,6 +4,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\LoginEvent;
 use App\Entity\User;
+use App\Tests\ResetsDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -12,6 +13,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 final class AccountTest extends WebTestCase
 {
     use ClockSensitiveTrait;
+    use ResetsDatabase;
 
     private const string PASSWORD = 'Kater-Karlo-2026';
 
@@ -20,9 +22,7 @@ final class AccountTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $connection = $this->entityManager()->getConnection();
-        $connection->executeStatement('DELETE FROM login_event');
-        $connection->executeStatement('DELETE FROM `user`');
+        self::resetDatabase();
         self::mockTime('2026-12-10 12:00:00');
     }
 

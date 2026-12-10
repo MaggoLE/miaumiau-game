@@ -7,10 +7,15 @@
 
     <form method="post" action="{{ path('game_create') }}" class="new-game" data-controller="new-game">
         <input type="hidden" name="_token" value="{{ csrf_token('new-game') }}">
-        <label>
-            Dein Nickname
-            <input type="text" name="nickname" value="{{ nickname }}" maxlength="20" required autofocus>
-        </label>
+        {% if app.user %}
+            <p class="playing-as">Du spielst als <strong>{{ app.user.playerName }}</strong>.</p>
+        {% else %}
+            <label>
+                Dein Nickname
+                <input type="text" name="nickname" value="{{ nickname }}" maxlength="20" required autofocus>
+            </label>
+            <p class="muted">Du spielst als Gast. Mit einem <a href="{{ path('app_register') }}">Konto</a> kannst du deine Spiele auch auf anderen Geräten fortsetzen.</p>
+        {% endif %}
 
         <fieldset>
             <legend>Bots</legend>

@@ -108,6 +108,11 @@ main { padding: 0 1.5rem 2rem; }
 .account-form ul { margin: 0; padding-left: 1.1rem; color: var(--red); font-size: .9rem; }
 .form-error { color: var(--red); font-weight: 600; }
 
+/* Table: guests */
+
+.guest-mark { font-weight: 400; opacity: .75; }
+.playing-as { margin: 0; }
+
 /* Cards */
 
 .card {

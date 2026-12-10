@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Game;
+use App\Entity\User;
 use App\Game\Card\Card;
 use App\Game\Card\Suit;
 use App\Game\Round\Call;
@@ -122,9 +123,16 @@ final class GameController extends AbstractController
         return $this->redirectToRoute('game_show', ['id' => $game->getId()], Response::HTTP_SEE_OTHER);
     }
 
+    /**
+     * The seat of the viewer: from the session of a guest, or from the account.
+     */
     private function playerId(Game $game, Request $request): string
     {
         $playerId = $request->getSession()->get('players', [])[(string) $game->getId()] ?? null;
+        $user = $this->getUser();
+        if (!\is_string($playerId) && $user instanceof User) {
+            $playerId = $game->seatOfUser($user);
+        }
         if (!\is_string($playerId)) {
             throw new AccessDeniedHttpException('This game belongs to another session.');
         }

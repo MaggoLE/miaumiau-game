@@ -4,6 +4,8 @@ namespace App\Entity;
 
 use App\Game\GameMatch\GameMatch;
 use App\Repository\GameRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
@@ -28,10 +30,20 @@ class Game
     private \DateTimeImmutable $updatedAt;
 
     /**
-     * @var list<array{id: string, name: string, bot: bool}>
+     * userId is the ID of the account of the seat. Guests and bots have none, and games from before
+     * the accounts have no key at all.
+     *
+     * @var list<array{id: string, name: string, bot: bool, userId?: string|null}>
      */
     #[ORM\Column(type: Types::JSON)]
     private array $seats;
+
+    /** @var Collection<int, GameParticipant> */
+    #[ORM\OneToMany(targetEntity: GameParticipant::class, mappedBy: 'game', cascade: ['persist'])]
+    private Collection $participants;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $finishedAt = null;
 
     #[ORM\Column(type: Types::TEXT, length: 16777215)]
     private string $matchData;
@@ -66,12 +78,18 @@ class Game
     private ?GameMatch $match = null;
 
     /**
-     * @param list<array{id: string, name: string, bot: bool}> $seats
+     * @param list<array{id: string, name: string, bot: bool, user?: User|null}> $seats
      */
     public function __construct(array $seats, GameMatch $match, \DateTimeImmutable $now)
     {
         $this->id = Uuid::v7();
-        $this->seats = $seats;
+        $this->participants = new ArrayCollection();
+        $this->seats = [];
+        foreach ($seats as $seat) {
+            $user = $seat['user'] ?? null;
+            $this->seats[] = ['id' => $seat['id'], 'name' => $seat['name'], 'bot' => $seat['bot'], 'userId' => $user?->getId()->toRfc4122()];
+            $this->participants->add(new GameParticipant($this, $seat['id'], $seat['name'], $seat['bot'], $user));
+        }
         $this->createdAt = $now;
         $this->updatedAt = $now;
         $this->storeMatch($match, $now);
@@ -83,11 +101,94 @@ class Game
     }
 
     /**
-     * @return list<array{id: string, name: string, bot: bool}>
+     * @return list<array{id: string, name: string, bot: bool, userId?: string|null}>
      */
     public function getSeats(): array
     {
         return $this->seats;
+    }
+
+    /**
+     * @return Collection<int, GameParticipant>
+     */
+    public function getParticipants(): Collection
+    {
+        return $this->participants;
+    }
+
+    /**
+     * The player ID of the seat that belongs to the user, or null.
+     */
+    public function seatOfUser(User $user): ?string
+    {
+        foreach ($this->seats as $seat) {
+            if (($seat['userId'] ?? null) === $user->getId()->toRfc4122()) {
+                return $seat['id'];
+            }
+        }
+
+        return null;
+    }
+
+    public function isGuest(string $playerId): bool
+    {
+        foreach ($this->seats as $seat) {
+            if ($seat['id'] === $playerId) {
+                return !$seat['bot'] && null === ($seat['userId'] ?? null);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A guest who logs in takes the seat into the account, with the player name of the account.
+     * Returns false when the seat is not a guest seat.
+     */
+    public function assignSeatToUser(string $playerId, User $user): bool
+    {
+        if (!$this->isGuest($playerId)) {
+            return false;
+        }
+        foreach ($this->seats as $index => $seat) {
+            if ($seat['id'] === $playerId) {
+                $this->seats[$index]['userId'] = $user->getId()->toRfc4122();
+                $this->seats[$index]['name'] = $user->getPlayerName();
+            }
+        }
+        $this->participant($playerId)?->assignTo($user);
+
+        return true;
+    }
+
+    public function getFinishedAt(): ?\DateTimeImmutable
+    {
+        return $this->finishedAt;
+    }
+
+    /**
+     * Records the result of the match for the statistics.
+     *
+     * @param array<string, int> $totals    penalty points per player ID
+     * @param list<string>       $winnerIds
+     */
+    public function finish(array $totals, array $winnerIds, \DateTimeImmutable $now): void
+    {
+        $this->finishedAt = $now;
+        foreach ($this->participants as $participant) {
+            $participant->finish($totals[$participant->getSeatId()] ?? 0, \in_array($participant->getSeatId(), $winnerIds, true));
+        }
+    }
+
+    private function participant(string $playerId): ?GameParticipant
+    {
+        foreach ($this->participants as $participant) {
+            if ($participant->getSeatId() === $playerId) {
+                return $participant;
+            }
+        }
+
+        return null;
     }
 
     public function seatName(string $playerId): string

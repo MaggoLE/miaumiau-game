@@ -167,6 +167,21 @@ controllers checks it. A request without a valid token gets status 403.
 | `/anmelden` | GET, POST | Login, handled by `form_login` |
 | `/abmelden` | POST | Logout, with CSRF token |
 
+### Seats and accounts
+
+- A seat in `Game::seats` has the key `userId` when it belongs to an account.
+  A human seat without `userId` is a guest seat. Games from before the
+  accounts have no `userId` key, so their human seats count as guest seats.
+- `GameController` finds the seat of the viewer in the session (`players`) or,
+  for a logged-in user, through `Game::seatOfUser()`.
+- `App\Security\GuestGameClaimer` runs after every login. It gives the guest
+  seats of the games in the session to the account, with the player name of
+  the account.
+- `GameParticipant` (table `game_participant`) has one row per seat: account,
+  name, bot or not, and at the end of the match the penalty points and whether
+  the seat won. `GameManager` writes the result once, when the match is over,
+  and sets `Game::finishedAt`.
+
 The firewall in `config/packages/security.yaml` uses `form_login`,
 `remember_me` (30 days) and `login_throttling` (5 attempts per minute).
 `/admin` needs `ROLE_ADMIN`.

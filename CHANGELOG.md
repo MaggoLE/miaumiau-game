@@ -28,6 +28,15 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   login and failed attempt. The command `app:login-log:prune` deletes entries
   older than 90 days.
 - The interface and the validation messages use German as default locale.
+- A logged-in player plays with the player name of the account and can open
+  the game in any browser after logging in.
+- Guests are marked with "(Gast)" at the table. A guest cannot use a name that
+  belongs to an account, without regard to case.
+- When a guest logs in, the account takes over the games of the guest session,
+  and the seat gets the player name of the account.
+- Table `game_participant`: one row per seat with the account, the penalty
+  points and the result at the end of the match, for the game list and the
+  statistics. Games from before this change have no rows.
 - Project section in `AGENTS.md`: DDEV commands, languages, rule book, stored
   games, test and browser notes, workflow.
 

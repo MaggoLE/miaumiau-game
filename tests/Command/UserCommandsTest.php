@@ -4,6 +4,7 @@ namespace App\Tests\Command;
 
 use App\Entity\LoginEvent;
 use App\Entity\User;
+use App\Tests\ResetsDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -14,13 +15,12 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class UserCommandsTest extends KernelTestCase
 {
     use ClockSensitiveTrait;
+    use ResetsDatabase;
 
     protected function setUp(): void
     {
         self::bootKernel();
-        $connection = $this->entityManager()->getConnection();
-        $connection->executeStatement('DELETE FROM login_event');
-        $connection->executeStatement('DELETE FROM `user`');
+        self::resetDatabase();
         self::mockTime('2026-12-10 12:00:00');
     }
 

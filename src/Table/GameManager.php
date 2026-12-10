@@ -3,6 +3,7 @@
 namespace App\Table;
 
 use App\Entity\Game;
+use App\Entity\User;
 use App\Game\Bot\SimpleBot;
 use App\Game\Card\Suit;
 use App\Game\GameMatch\GameMatch;
@@ -34,14 +35,15 @@ final readonly class GameManager
     }
 
     /**
+     * @param User|null    $user     the account of the human player, or null for a guest
      * @param list<string> $botNames one name per bot
      *
      * @return array{Game, string} the game and the player ID of the human player
      */
-    public function createGameAgainstBots(string $nickname, array $botNames, MatchSettings $settings): array
+    public function createGameAgainstBots(string $nickname, ?User $user, array $botNames, MatchSettings $settings): array
     {
         $humanId = 'p-'.bin2hex(random_bytes(6));
-        $seats = [['id' => $humanId, 'name' => $nickname, 'bot' => false]];
+        $seats = [['id' => $humanId, 'name' => $user?->getPlayerName() ?? $nickname, 'bot' => false, 'user' => $user]];
         foreach ($botNames as $index => $name) {
             $seats[] = ['id' => 'bot-'.($index + 1), 'name' => $name, 'bot' => true];
         }
@@ -176,6 +178,9 @@ final readonly class GameManager
         if ($round->isFinished()) {
             $match->completeRound();
             $game->endRound($now);
+        }
+        if ($match->isOver() && null === $game->getFinishedAt()) {
+            $game->finish($match->totals(), $match->winners(), $now);
         }
 
         $limit = $match->settings->turnTimeLimit;

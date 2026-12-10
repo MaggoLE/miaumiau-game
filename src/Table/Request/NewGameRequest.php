@@ -13,7 +13,7 @@ final class NewGameRequest
     public const array DEFAULT_BOT_NAMES = ['Minka', 'Felix', 'Mauzi', 'Tiger', 'Luna'];
 
     public function __construct(
-        #[Assert\NotBlank]
+        /** Only guests send a nickname. A logged-in player plays with the player name of the account. */
         #[Assert\Length(max: 20)]
         public string $nickname = '',
         #[Assert\Range(min: 1, max: 5)]
