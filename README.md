@@ -35,6 +35,9 @@ real-time multiplayer are planned (see [Roadmap](#roadmap)).
 - Profile page: player name, email address, password, avatar, and deleting
   the account. The avatar
   is a cat from a builder, or an own image when an admin allows the upload.
+- Admin area: user list with search, and per user the games, statistics and
+  logins. Admins create accounts with an invitation mail, block accounts,
+  give the admin role and allow the image upload per player.
 - Bots think for 3 to 5 seconds and show a thought bubble.
 - Game log with the action number within the round and the elapsed round time.
   The result dialog shows all hands, the penalty points, the duration and the

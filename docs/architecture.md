@@ -188,8 +188,8 @@ controllers checks it. A request without a valid token gets status 403.
   the game log keep the old name.
 - A new email address goes to `User::pendingEmail`, and a signed link
   (24 hours) goes to the new address. The old address stays the login name
-  until the link is opened. Then the session ends, and the player logs in with
-  the new address.
+  until the link is opened. A session in the browser that opens the link
+  stays. Other sessions of the account end, because the login name changed.
 - A new password needs the current password (`UserPassword` constraint). The
   player stays logged in. Other sessions and the "Angemeldet bleiben" cookies
   end.
@@ -223,6 +223,44 @@ controllers checks it. A request without a valid token gets status 403.
   bleiben" cookie.
 - Nobody can use "Gelöschter Spieler" as a player name or as a guest nickname,
   without regard to case.
+
+### Admin area
+
+`AdminController` serves `/admin`. The class has `#[IsGranted('ROLE_ADMIN')]`,
+and `access_control` protects the path as well. The header shows the link
+"Admin" only to admins.
+
+| Route | Method | Action |
+|-------|--------|--------|
+| `/admin` | GET | User list, 50 per page. `?q=` searches player name and email address (`UserSearch`, mapped with `#[MapQueryString]`). |
+| `/admin/benutzer/neu` | GET, POST | Create an account and send the invitation mail |
+| `/admin/benutzer/{id}` | GET | Account data, statistics, the last 100 games and the last 50 logins |
+| `/admin/benutzer/{id}/sperre` | POST | Block or unblock the account |
+| `/admin/benutzer/{id}/rolle` | POST | Give or take the admin role |
+| `/admin/benutzer/{id}/bestaetigen` | POST | Mark the email address as confirmed |
+| `/admin/benutzer/{id}/upload` | POST | Allow or forbid the upload of an own image |
+| `/admin/benutzer/{id}/bild-entfernen` | POST | Delete the uploaded image |
+
+- The POST actions need the CSRF token `admin-user`.
+- An admin cannot block the own account or take the own admin role, so at
+  least one admin stays. Another admin has to do it.
+- A new account gets a random password that nobody knows.
+  `AccountMailer::sendInvitation()` sends a link to `/passwort-neu` that is
+  valid for 7 days. It works like the password reset link: it works once and
+  confirms the address.
+- A changed role changes the roles of the session, so the firewall ends the
+  session of that player, who logs in again.
+- `User::disabled` blocks an account. `UserChecker` refuses the login after
+  the password check. Symfony runs the user checker also on the user of the
+  session with every request (`RefreshedUserCheckerListener`, Symfony 8.2), so
+  the session of a blocked account ends with the next click, and a
+  "Angemeldet bleiben" cookie does not log the player in again.
+  `App\Security\DisabledUserListener` shows the reason as a message.
+- The statistics come from `game_participant`: played and won count finished
+  games only, the average is over the penalty points of finished games.
+  Games from before 0.2.0 have no rows.
+- An admin also sees an uploaded image that is hidden because the upload is
+  forbidden, and can delete it.
 
 ### Seats and accounts
 
@@ -261,6 +299,11 @@ nickname, the bot count and the bot names for the next new game.
   The server checks every move and every deadline. The browser only asks.
 - `new_game_controller.js` shows one name field per bot and the field of the
   chosen match mode.
+- `avatar_builder_controller.js` changes the preview cat on the profile page.
+- `password_visibility_controller.js` sits on `<body>`. It gives every
+  password field of a page a button that shows or hides the password. The
+  password is hidden again when the form is sent. New password fields need
+  no extra markup.
 - Cards are drawn with CSS (`assets/styles/app.css`), there are no card images.
 
 ## Tests (`tests/`)

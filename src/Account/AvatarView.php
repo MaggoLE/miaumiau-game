@@ -27,7 +27,16 @@ final readonly class AvatarView
 
         return null === $image
             ? ['kind' => 'cat', 'cat' => $user->getAvatar()]
-            : ['kind' => 'image', 'url' => $this->avatarUrl.'/'.$image];
+            : ['kind' => 'image', 'url' => $this->imageUrl($image)];
+    }
+
+    /**
+     * The URL of an uploaded image, also of one that is not shown because the upload is no longer allowed.
+     */
+    #[AsTwigFunction('avatar_image_url')]
+    public function imageUrl(string $name): string
+    {
+        return $this->avatarUrl.'/'.$name;
     }
 
     /**

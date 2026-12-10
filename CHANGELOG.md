@@ -47,6 +47,23 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   and a confirmation. The games stay, and the seat shows "Gelöschter
   Spieler". The login log and an uploaded image are deleted. Nobody can use
   "Gelöschter Spieler" as a name.
+- Admin area `/admin`, only for admins, with a link in the header:
+  - user list with avatar, name, email address, group, confirmation,
+    registration, last login and number of games, with a search for name or
+    email address;
+  - detail page with the account data, statistics (played, won, win rate,
+    average penalty points), the last 100 games with mode, co-players,
+    status, winner and own penalty points, and the last 50 logins;
+  - an admin can allow or forbid the upload of an own image and delete an
+    uploaded image;
+  - an admin can create an account. The player gets an invitation mail with
+    a link to set the password, valid for 7 days;
+  - an admin can block and unblock an account. A blocked account cannot log
+    in, and an open session ends with the next click;
+  - an admin can give and take the admin role and mark an email address as
+    confirmed. An admin cannot block the own account or take the own role.
+- Every password field has a button with an eye symbol that shows or hides
+  the password, so a player can check a long password before sending it.
 - A logged-in player plays with the player name of the account and can open
   the game in any browser after logging in.
 - Guests are marked with "(Gast)" at the table. A guest cannot use a name that

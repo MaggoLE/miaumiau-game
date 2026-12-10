@@ -28,6 +28,8 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
 ## Accounts
 
 - Mails go to Mailpit. `ddev mailpit` opens it.
+- Make the first admin with the command below. After that, admins give the
+  role in `/admin`.
 - Make a user an admin:
 
   ```bash
@@ -45,12 +47,8 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
 - Uploaded avatar images go to `public/uploads/avatars/`, which git ignores.
   In production this directory must be writable by PHP and must survive a
   deployment. Tests use `var/test/avatars/`.
-- Until the admin area exists, allow the image upload for a player in the
-  database:
-
-  ```bash
-  ddev mysql -e "UPDATE user SET avatar_upload_allowed = 1 WHERE email = 'anna@example.com'"
-  ```
+- Admins allow the image upload for a player on the detail page of the
+  player in `/admin`.
 
 ## Checks
 

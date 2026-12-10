@@ -95,6 +95,11 @@ class Game
         $this->storeMatch($match, $now);
     }
 
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
     public function getId(): Uuid
     {
         return $this->id;

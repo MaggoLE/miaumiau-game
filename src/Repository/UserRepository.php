@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\GameParticipant;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -30,6 +31,36 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
         return $canonical === User::canonicalName(User::DELETED_PLAYER_NAME)
             || null !== $this->findOneBy(['playerNameCanonical' => $canonical]);
+    }
+
+    /**
+     * Users whose player name or email address contains the search text, with their number of games.
+     *
+     * @return array{users: list<array{user: User, games: int}>, total: int}
+     */
+    public function search(string $text, int $page, int $perPage): array
+    {
+        $query = $this->createQueryBuilder('u');
+        if ('' !== $text) {
+            $query->where('u.playerNameCanonical LIKE :text OR u.email LIKE :text')
+                ->setParameter('text', '%'.addcslashes(mb_strtolower($text), '%_\\').'%');
+        }
+        $total = (int) (clone $query)->select('COUNT(u.id)')->getQuery()->getSingleScalarResult();
+
+        $rows = $query
+            ->select('u AS user', 'COUNT(p.id) AS games')
+            ->leftJoin(GameParticipant::class, 'p', 'WITH', 'p.user = u')
+            ->groupBy('u.id')
+            ->orderBy('u.createdAt', 'DESC')
+            ->setFirstResult(($page - 1) * $perPage)
+            ->setMaxResults($perPage)
+            ->getQuery()
+            ->getResult();
+
+        return [
+            'users' => array_map(static fn (array $row): array => ['user' => $row['user'], 'games' => (int) $row['games']], $rows),
+            'total' => $total,
+        ];
     }
 
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void

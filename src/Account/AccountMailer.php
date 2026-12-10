@@ -17,6 +17,7 @@ final readonly class AccountMailer
 {
     public const string VERIFICATION_LIFETIME = 'PT24H';
     public const string PASSWORD_RESET_LIFETIME = 'PT1H';
+    public const string INVITATION_LIFETIME = 'P7D';
 
     public function __construct(
         private MailerInterface $mailer,
@@ -72,14 +73,7 @@ final readonly class AccountMailer
 
     public function sendPasswordReset(User $user): void
     {
-        $url = $this->uriSigner->sign(
-            $this->urlGenerator->generate('app_reset_password', [
-                'id' => (string) $user->getId(),
-                // The link stops working when the password changes, so it can be used only once.
-                'check' => self::passwordCheck($user),
-            ], UrlGeneratorInterface::ABSOLUTE_URL),
-            new \DateInterval(self::PASSWORD_RESET_LIFETIME),
-        );
+        $url = $this->passwordLink($user, self::PASSWORD_RESET_LIFETIME);
 
         $this->mailer->send((new TemplatedEmail())
             ->from(Address::create($this->sender))
@@ -98,5 +92,31 @@ final readonly class AccountMailer
     public static function passwordCheck(User $user): string
     {
         return substr(hash('sha256', $user->getPassword()), 0, 16);
+    }
+
+    /**
+     * Invites a user that an admin created. The link sets the first password and confirms the address.
+     */
+    public function sendInvitation(User $user): void
+    {
+        $this->mailer->send((new TemplatedEmail())
+            ->from(Address::create($this->sender))
+            ->to(new Address($user->getEmail(), $user->getPlayerName()))
+            ->subject('Dein Konto bei Miaumiau')
+            ->htmlTemplate('email/invitation.html.twig')
+            ->textTemplate('email/invitation.txt.twig')
+            ->context(['playerName' => $user->getPlayerName(), 'url' => $this->passwordLink($user, self::INVITATION_LIFETIME)]));
+    }
+
+    private function passwordLink(User $user, string $lifetime): string
+    {
+        return $this->uriSigner->sign(
+            $this->urlGenerator->generate('app_reset_password', [
+                'id' => (string) $user->getId(),
+                // The link stops working when the password changes, so it can be used only once.
+                'check' => self::passwordCheck($user),
+            ], UrlGeneratorInterface::ABSOLUTE_URL),
+            new \DateInterval($lifetime),
+        );
     }
 }

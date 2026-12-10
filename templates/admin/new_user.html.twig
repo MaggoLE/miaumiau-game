@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Neuer Benutzer · Admin · Miaumiau{% endblock %}
+
+{% block body %}
+<div class="admin">
+    <p><a href="{{ path('admin_users') }}">‹ Alle Benutzer</a></p>
+    <section class="panel admin-narrow">
+        <h1>Neuer Benutzer</h1>
+        <p>Der Spieler bekommt eine Einladung per Mail und legt damit sein Passwort selbst fest. Der Link gilt 7 Tage. Damit ist auch die E-Mail-Adresse bestätigt.</p>
+        {{ form_start(form, {attr: {class: 'account-form', novalidate: 'novalidate'}}) }}
+            {{ form_row(form.email, {attr: {autocomplete: 'off'}}) }}
+            {{ form_row(form.playerName, {attr: {autocomplete: 'off'}}) }}
+            <label class="inline">{{ form_widget(form.admin) }} Admin-Rechte geben</label>
+            <button type="submit" class="button primary">Konto anlegen und einladen</button>
+        {{ form_end(form) }}
+    </section>
+</div>
+{% endblock %}

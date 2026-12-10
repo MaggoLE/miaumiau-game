@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Benutzer · Admin · Miaumiau{% endblock %}
+
+{% block body %}
+<div class="admin">
+    <section class="panel">
+        <div class="admin-title">
+            <h1>Benutzer</h1>
+            <a href="{{ path('admin_user_new') }}" class="button primary">Neuer Benutzer</a>
+        </div>
+        <form method="get" action="{{ path('admin_users') }}" class="admin-search" role="search">
+            <input type="search" name="q" value="{{ search.q }}" placeholder="Name oder E-Mail-Adresse" aria-label="Suche">
+            <button type="submit" class="button primary">Suchen</button>
+            {% if search.q %}<a href="{{ path('admin_users') }}">Alle zeigen</a>{% endif %}
+        </form>
+        <p class="muted">{{ total }} Benutzer{% if search.q %} für „{{ search.q }}“{% endif %}</p>
+
+        {% if rows is empty %}
+            <p>Keine Benutzer gefunden.</p>
+        {% else %}
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Name</th>
+                            <th>E-Mail-Adresse</th>
+                            <th>Gruppe</th>
+                            <th>Status</th>
+                            <th>Registriert</th>
+                            <th>Letzter Login</th>
+                            <th class="number">Spiele</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            {% set user = row.user %}
+                            <tr>
+                                <td>{{ include('avatar/_avatar.html.twig', {avatar: user_avatar(user), size: 32}) }}</td>
+                                <td><a href="{{ path('admin_user', {id: user.id}) }}">{{ user.playerName }}</a></td>
+                                <td>{{ user.email }}</td>
+                                <td>{{ user.admin ? 'Admin' : 'Spieler' }}</td>
+                                <td>{{ include('admin/_status.html.twig') }}</td>
+                                <td>{{ user.createdAt|date('d.m.Y') }}</td>
+                                <td>{{ user.lastLoginAt ? user.lastLoginAt|date('d.m.Y H:i') : '–' }}</td>
+                                <td class="number">{{ row.games }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        {% if pages > 1 %}
+            <nav class="admin-pages" aria-label="Seiten">
+                {% if search.page > 1 %}<a href="{{ path('admin_users', {q: search.q, page: search.page - 1}) }}">‹ Zurück</a>{% endif %}
+                <span>Seite {{ search.page }} von {{ pages }}</span>
+                {% if search.page < pages %}<a href="{{ path('admin_users', {q: search.q, page: search.page + 1}) }}">Weiter ›</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

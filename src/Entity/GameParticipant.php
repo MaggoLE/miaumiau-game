@@ -45,6 +45,11 @@ class GameParticipant
         $this->user = $user;
     }
 
+    public function isOf(User $user): bool
+    {
+        return $this->user?->getId()->equals($user->getId()) ?? false;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

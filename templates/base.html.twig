@@ -10,7 +10,7 @@
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
     </head>
-    <body>
+    <body data-controller="password-visibility">
         <header class="site-header">
             <a href="{{ path('home') }}" class="logo" data-turbo-frame="_top">Miau<span>miau</span></a>
             <nav class="account-nav">
@@ -19,6 +19,9 @@
                         {{ include('avatar/_avatar.html.twig', {avatar: user_avatar(app.user), size: 28}) }}
                         {{ app.user.playerName }}
                     </a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('admin_users') }}" class="admin-link" data-turbo-frame="_top">Admin</a>
+                    {% endif %}
                     <form method="post" action="{{ path('app_logout') }}" data-turbo="false">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                         <button type="submit" class="link-button">Abmelden</button>

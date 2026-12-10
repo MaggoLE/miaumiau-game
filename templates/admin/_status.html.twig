@@ -1,0 +1,1 @@
+{% if user.disabled %}<span class="user-status user-status-disabled">deaktiviert</span>{% elseif not user.verified %}<span class="user-status user-status-pending">unbestätigt</span>{% else %}<span class="user-status user-status-active">aktiv</span>{% endif %}

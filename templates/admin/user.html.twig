@@ -1,0 +1,150 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ user.playerName }} · Admin · Miaumiau{% endblock %}
+
+{% block body %}
+<div class="admin">
+    <p><a href="{{ path('admin_users') }}">‹ Alle Benutzer</a></p>
+
+    <section class="panel admin-user">
+        <div class="admin-user-head">
+            {{ include('avatar/_avatar.html.twig', {avatar: user_avatar(user), size: 72}) }}
+            <h1>{{ user.playerName }}</h1>
+        </div>
+        <dl class="admin-facts">
+            <dt>E-Mail-Adresse</dt>
+            <dd>{{ user.email }}{% if user.pendingEmail %} <span class="muted">(neue Adresse noch nicht bestätigt: {{ user.pendingEmail }})</span>{% endif %}</dd>
+            <dt>Gruppe</dt>
+            <dd>{{ user.admin ? 'Admin' : 'Spieler' }}</dd>
+            <dt>Status</dt>
+            <dd>{{ include('admin/_status.html.twig') }}</dd>
+            <dt>Registriert</dt>
+            <dd>{{ user.createdAt|date('d.m.Y H:i') }}</dd>
+            <dt>Letzter Login</dt>
+            <dd>{{ user.lastLoginAt ? user.lastLoginAt|date('d.m.Y H:i') : '–' }}</dd>
+        </dl>
+    </section>
+
+    <section class="panel" id="konto">
+        <h2>Konto</h2>
+        {% set self = user.id == app.user.id %}
+        <div class="admin-actions">
+            {% if not user.verified %}
+                <form method="post" action="{{ path('admin_user_verify', {id: user.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin-user') }}">
+                    <button type="submit" class="button">E-Mail als bestätigt markieren</button>
+                </form>
+            {% endif %}
+            {% if not self %}
+                <form method="post" action="{{ path('admin_user_disable', {id: user.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin-user') }}">
+                    <button type="submit" class="button {{ user.disabled ? '' : 'danger' }}">{{ user.disabled ? 'Konto aktivieren' : 'Konto deaktivieren' }}</button>
+                </form>
+                <form method="post" action="{{ path('admin_user_role', {id: user.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin-user') }}">
+                    <button type="submit" class="button">{{ user.admin ? 'Admin-Rolle entziehen' : 'Zum Admin machen' }}</button>
+                </form>
+            {% endif %}
+        </div>
+        {% if self %}
+            <p class="muted">Das ist dein Konto. Deaktivieren und die Admin-Rolle entziehen kann nur ein anderer Admin.</p>
+        {% else %}
+            <p class="muted">Ein deaktiviertes Konto kann sich nicht anmelden, und eine offene Sitzung endet beim nächsten Klick. Spiele und Daten bleiben. Nach einer Änderung der Rolle muss sich der Spieler neu anmelden.</p>
+        {% endif %}
+    </section>
+
+    <section class="panel" id="bild">
+        <h2>Eigenes Bild</h2>
+        <p>
+            {% if user.avatarUploadAllowed %}
+                {{ user.playerName }} darf ein eigenes Bild hochladen.
+            {% else %}
+                {{ user.playerName }} darf kein eigenes Bild hochladen und nutzt die Katze aus dem Baukasten.
+            {% endif %}
+        </p>
+        <form method="post" action="{{ path('admin_user_upload', {id: user.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin-user') }}">
+            <button type="submit" class="button">{{ user.avatarUploadAllowed ? 'Upload sperren' : 'Upload freischalten' }}</button>
+        </form>
+
+        {% if user.avatarImage %}
+            <div class="admin-image">
+                <img class="avatar" src="{{ avatar_image_url(user.avatarImage) }}" width="96" height="96" alt="Hochgeladenes Bild von {{ user.playerName }}">
+                <div>
+                    {% if not user.avatarUploadAllowed %}<p class="muted">Das Bild ist ausgeblendet, weil der Upload gesperrt ist.</p>{% endif %}
+                    <form method="post" action="{{ path('admin_user_remove_image', {id: user.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('admin-user') }}">
+                        <button type="submit" class="button danger">Bild entfernen</button>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel" id="statistik">
+        <h2>Statistik</h2>
+        <dl class="admin-stats">
+            <div><dt>Gespielt</dt><dd>{{ statistics.finished }}</dd></div>
+            <div><dt>Gewonnen</dt><dd>{{ statistics.won }}</dd></div>
+            <div><dt>Gewinnquote</dt><dd>{{ winRate is null ? '–' : (winRate * 100)|round ~ ' %' }}</dd></div>
+            <div><dt>Ø Strafpunkte</dt><dd>{{ statistics.averagePenaltyPoints is null ? '–' : statistics.averagePenaltyPoints|number_format(1, ',', '.') }}</dd></div>
+            <div><dt>Laufend</dt><dd>{{ statistics.games - statistics.finished }}</dd></div>
+        </dl>
+        <p class="muted">Nur beendete Spiele zählen. Spiele von vor Version 0.2.0 fehlen.</p>
+    </section>
+
+    <section class="panel" id="spiele">
+        <h2>Spiele</h2>
+        {% if games is empty %}
+            <p>Noch keine Spiele.</p>
+        {% else %}
+            {% if statistics.games > games|length %}<p class="muted">Die letzten {{ games|length }} von {{ statistics.games }} Spielen.</p>{% endif %}
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr><th>Datum</th><th>Modus</th><th>Mitspieler</th><th>Status</th><th>Gewinner</th><th class="number">Strafpunkte</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for game in games %}
+                            <tr>
+                                <td>{{ game.createdAt|date('d.m.Y H:i') }}</td>
+                                <td>{{ game.mode }}</td>
+                                <td>{{ game.others|join(', ') }}</td>
+                                <td>{{ game.finished ? 'beendet' : 'läuft' }}</td>
+                                <td>{{ game.finished ? game.winners|join(', ') : '–' }}{% if game.won %} 🏆{% endif %}</td>
+                                <td class="number">{{ game.penaltyPoints ?? '–' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="panel" id="logins">
+        <h2>Login-Protokoll</h2>
+        {% if logins is empty %}
+            <p>Keine Einträge. Einträge älter als 90 Tage werden gelöscht.</p>
+        {% else %}
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr><th>Zeit</th><th>Ergebnis</th><th>IP-Adresse (gekürzt)</th><th>Browser</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for login in logins %}
+                            <tr>
+                                <td>{{ login.occurredAt|date('d.m.Y H:i:s') }}</td>
+                                <td>{{ login.success ? 'erfolgreich' : 'fehlgeschlagen' }}</td>
+                                <td>{{ login.ipAddress ?? '–' }}</td>
+                                <td class="admin-agent" title="{{ login.userAgent }}">{{ login.userAgent ?? '–' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted">Die letzten {{ constant('App\\Controller\\AdminController::LOGINS_SHOWN') }} Einträge. Einträge älter als 90 Tage werden gelöscht.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

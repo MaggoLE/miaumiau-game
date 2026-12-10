@@ -207,8 +207,12 @@ final class ProfileTest extends WebTestCase
         self::assertEmailAddressContains($email, 'to', 'neu@example.com');
         self::assertSame(1, preg_match('#https?://\S+/konto/email-bestaetigen\?\S+#', (string) $email->getTextBody(), $match));
 
+        // Opened in the browser of the session: the player stays logged in.
         $this->client->request('GET', $match[0]);
-        self::assertResponseRedirects('/anmelden');
+        self::assertResponseRedirects('/profil');
+        $this->client->followRedirect();
+        self::assertAnySelectorTextContains('.notice-success', 'Deine E-Mail-Adresse ist jetzt neu@example.com.');
+        self::assertSelectorTextContains('.profile', 'neu@example.com');
         $user = $this->reload($user);
         self::assertSame('neu@example.com', $user->getEmail());
         self::assertNull($user->getPendingEmail());
@@ -216,8 +220,34 @@ final class ProfileTest extends WebTestCase
         $this->client->request('GET', $match[0]);
         self::assertResponseStatusCodeSame(400);
 
+        $crawler = $this->client->request('GET', '/');
+        $this->client->submit($crawler->selectButton('Abmelden')->form());
+        $this->login('anna@example.com', self::PASSWORD);
+        self::assertResponseRedirects('/anmelden');
         $this->login('neu@example.com', self::PASSWORD);
         self::assertResponseRedirects('/');
+    }
+
+    public function testEmailChangeConfirmedInAnotherBrowserAsksForANewLogin(): void
+    {
+        $user = $this->createUser('anna@example.com', 'Anna');
+        $this->client->loginUser($user);
+        $this->changeEmail('neu@example.com', self::PASSWORD);
+        preg_match('#https?://\S+/konto/email-bestaetigen\?\S+#', (string) self::getMailerMessage()?->getTextBody(), $match);
+
+        // The first browser keeps a session with the old address. It ends with the next request.
+        $cookies = $this->client->getCookieJar()->all();
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $match[0]);
+        self::assertResponseRedirects('/anmelden');
+        $this->client->followRedirect();
+        self::assertAnySelectorTextContains('.notice-success', 'Melde dich bitte mit der neuen Adresse an.');
+
+        foreach ($cookies as $cookie) {
+            $this->client->getCookieJar()->set($cookie);
+        }
+        $this->client->request('GET', '/profil');
+        self::assertResponseRedirects('/anmelden');
     }
 
     public function testCancelledEmailChangeMakesTheLinkUseless(): void

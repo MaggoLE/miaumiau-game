@@ -79,6 +79,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private bool $avatarUploadAllowed = false;
 
+    /** An admin has blocked the account: no login, and open sessions end. */
+    #[ORM\Column]
+    private bool $disabled = false;
+
     public function __construct(\DateTimeImmutable $createdAt, ?Avatar $avatar = null)
     {
         $this->id = Uuid::v7();
@@ -231,6 +235,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function shownAvatarImage(): ?string
     {
         return $this->avatarUploadAllowed ? $this->avatarImage : null;
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->disabled;
+    }
+
+    public function setDisabled(bool $disabled): void
+    {
+        $this->disabled = $disabled;
     }
 
     public function isAvatarUploadAllowed(): bool

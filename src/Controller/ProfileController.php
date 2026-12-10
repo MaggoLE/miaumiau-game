@@ -173,9 +173,17 @@ final class ProfileController extends AbstractController
             return $this->redirectToRoute('app_login');
         }
 
+        // Read the session before the change: then the session of this browser holds the changed user and
+        // stays. Other sessions of the account end, because the firewall sees a changed login name.
+        $current = $this->getUser();
         $user->confirmPendingEmail();
         $this->entityManager->flush();
-        // The login name has changed, so the current session ends with the next request.
+
+        if ($current instanceof User && $current->getId()->equals($user->getId())) {
+            $this->addFlash('success', \sprintf('Deine E-Mail-Adresse ist jetzt %s.', $user->getEmail()));
+
+            return $this->redirectToRoute('app_profile');
+        }
         $this->addFlash('success', \sprintf('Deine E-Mail-Adresse ist jetzt %s. Melde dich bitte mit der neuen Adresse an.', $user->getEmail()));
 
         return $this->redirectToRoute('app_login');
