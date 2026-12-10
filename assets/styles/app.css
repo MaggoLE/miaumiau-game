@@ -202,7 +202,11 @@ main { padding: 0 1.5rem 2rem; }
 
 .log { grid-area: log; background: rgb(0 0 0 / 22%); border-radius: var(--radius); padding: 1rem; font-size: .9rem; align-self: start; }
 .log h2 { margin: 0 0 .5rem; font-size: 1rem; }
-.log ol { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
+.log ol { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; }
+.log li { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: .4rem; align-items: baseline; }
+.log-number { text-align: right; font-variant-numeric: tabular-nums; opacity: .7; }
+.log-time { font-size: .75rem; font-variant-numeric: tabular-nums; opacity: .6; }
+.round-stats { margin: .25rem 0 .75rem; }
 .log li:first-child { font-weight: 700; }
 
 .overlay { position: absolute; inset: 0; background: rgb(0 0 0 / 45%); display: grid; place-items: center; z-index: 10; border-radius: var(--radius); }

@@ -9,6 +9,7 @@ use App\Game\GameMatch\GameMatch;
 use App\Game\GameMatch\MatchSettings;
 use App\Game\Round\Play;
 use App\Game\Round\Round;
+use App\Game\Round\RoundEvent;
 use App\Game\Rule\RuleBook;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -161,20 +162,22 @@ final readonly class GameManager
         $round = $match->currentRound();
         \assert(null !== $round);
 
-        $lines = [];
+        $now = $this->clock->now();
         foreach ($round->releaseEvents() as $event) {
+            if (RoundEvent::START_CARD === $event->type) {
+                $game->startRound($now);
+            }
             $line = $this->describer->describe($event, $game);
             if (null !== $line) {
-                $lines[] = $line;
+                $game->logAction($line, $now);
             }
         }
-        $game->appendLog($lines);
 
         if ($round->isFinished()) {
             $match->completeRound();
+            $game->endRound($now);
         }
 
-        $now = $this->clock->now();
         $limit = $match->settings->turnTimeLimit;
         $humanOnTurn = !$round->isFinished() && !$game->isBot($round->currentPlayerId());
         $game->setTurnDeadline($humanOnTurn && null !== $limit ? $now->modify(\sprintf('+%d seconds', $limit)) : null);

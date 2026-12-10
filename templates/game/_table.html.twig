@@ -5,7 +5,8 @@
      data-controller="table"
      data-table-bot-turn-value="{{ t.botTurn ? 'true' : 'false' }}"
      data-table-deadline-value="{{ t.deadline ?? 0 }}"
-     data-table-time-limit-value="{{ t.timeLimit ?? 0 }}">
+     data-table-time-limit-value="{{ t.timeLimit ?? 0 }}"
+     data-table-round-started-value="{{ t.roundClock and t.roundClock.running ? t.roundClock.startedAt : 0 }}">
 
     {% for message in app.flashes('table') %}
         <p class="flash">{{ message }}</p>
@@ -46,6 +47,9 @@
             {{ cards.face(t.top) }}
         </div>
         <div class="status">
+            {% if t.roundClock %}
+                <span class="chip" title="Dauer der Runde">⏱ <span data-table-target="roundClock">{{ t.roundClock.duration }}</span> · {{ t.roundClock.actions }} {{ t.roundClock.actions == 1 ? 'Aktion' : 'Aktionen' }}</span>
+            {% endif %}
             <span class="chip" title="Spielrichtung">{{ t.clockwise ? '↻ im Uhrzeigersinn' : '↺ gegen den Uhrzeigersinn' }}</span>
             {% if t.pendingDraw > 0 %}
                 <span class="chip alert">Ziehkette: +{{ t.pendingDraw }}</span>
@@ -146,8 +150,12 @@
     <aside class="log">
         <h2>Verlauf</h2>
         <ol>
-            {% for line in t.log|slice(0, 14) %}
-                <li>{{ line }}</li>
+            {% for entry in t.log|slice(0, 14) %}
+                <li>
+                    <span class="log-number">{{ entry.number }}</span>
+                    <span class="log-text">{{ entry.text }}</span>
+                    <span class="log-time">{{ entry.time }}</span>
+                </li>
             {% endfor %}
         </ol>
     </aside>
@@ -156,6 +164,9 @@
         <div class="overlay">
             <div class="panel result">
                 <h2>{{ t.result.iWon ? 'Du gewinnst die Runde!' : t.result.winner ~ ' gewinnt die Runde.' }}</h2>
+                {% if t.roundClock %}
+                    <p class="round-stats">Die Runde dauerte <strong>{{ t.roundClock.duration }}</strong> und hatte <strong>{{ t.roundClock.actions }} {{ t.roundClock.actions == 1 ? 'Aktion' : 'Aktionen' }}</strong>.</p>
+                {% endif %}
                 {% if t.result.multiplier > 1 %}
                     <p>Mit {{ t.result.multiplier == 4 ? 'zwei Buben' : 'einem Buben' }} beendet: Strafpunkte ×{{ t.result.multiplier }}.</p>
                 {% endif %}

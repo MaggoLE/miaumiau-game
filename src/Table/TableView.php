@@ -8,14 +8,20 @@ use App\Game\Card\Rank;
 use App\Game\Card\Suit;
 use App\Game\GameMatch\MatchMode;
 use App\Game\Round\Direction;
+use Psr\Clock\ClockInterface;
 
 /**
  * Prepares what one player sees at the table. Other players' hands are reduced to their size.
  */
-final class TableView
+final readonly class TableView
 {
     public const array SUIT_SYMBOLS = ['C' => '♣', 'S' => '♠', 'H' => '♥', 'D' => '♦'];
     private const array RANK_SHORT = ['7' => '7', '8' => '8', '9' => '9', '10' => '10', 'J' => 'B', 'Q' => 'D', 'K' => 'K', 'A' => 'A'];
+
+    public function __construct(
+        private ClockInterface $clock,
+    ) {
+    }
 
     /**
      * @return array<string, mixed>
@@ -63,7 +69,11 @@ final class TableView
             'wish' => null === $state->wish ? null : ['symbol' => self::SUIT_SYMBOLS[$state->wish->value], 'label' => $state->wish->label(), 'red' => $this->isRed($state->wish)],
             'clockwise' => Direction::Clockwise === $state->direction,
             'suits' => array_map(fn (Suit $suit): array => ['value' => $suit->value, 'symbol' => self::SUIT_SYMBOLS[$suit->value], 'label' => $suit->label(), 'red' => $this->isRed($suit)], Suit::cases()),
-            'log' => array_reverse($game->getLog()),
+            'log' => array_map(
+                fn (array $entry): array => $entry + ['time' => null === $entry['seconds'] ? null : $this->duration($entry['seconds'])],
+                array_reverse($game->getLog()),
+            ),
+            'roundClock' => $this->roundClock($game),
             'result' => null === $result ? null : [
                 'winner' => $game->seatName($result->winnerId),
                 'iWon' => $result->winnerId === $viewerId,
@@ -122,6 +132,40 @@ final class TableView
         }
 
         return $view;
+    }
+
+    /**
+     * @return array{startedAt: string, running: bool, duration: string, actions: int}|null
+     */
+    private function roundClock(Game $game): ?array
+    {
+        $startedAt = $game->getRoundStartedAt();
+        if (null === $startedAt) {
+            return null;
+        }
+        $endedAt = $game->getRoundEndedAt();
+
+        return [
+            'startedAt' => $startedAt->format('Uv'),
+            'running' => null === $endedAt,
+            // For a running round the browser counts on from this value.
+            'duration' => $this->duration(($endedAt ?? $this->clock->now())->getTimestamp() - $startedAt->getTimestamp()),
+            'actions' => $game->getRoundActions(),
+        ];
+    }
+
+    /**
+     * Formats seconds as "m:ss", or "h:mm:ss" from one hour on.
+     */
+    private function duration(int $seconds): string
+    {
+        $seconds = max(0, $seconds);
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+
+        return $hours > 0
+            ? \sprintf('%d:%02d:%02d', $hours, $minutes, $seconds % 60)
+            : \sprintf('%d:%02d', $minutes, $seconds % 60);
     }
 
     /**

@@ -40,10 +40,23 @@ class Game
     private ?\DateTimeImmutable $turnDeadline = null;
 
     /**
-     * @var list<string>
+     * The newest entries of the game log. Each entry has its number within the round and the seconds
+     * since the round started.
+     *
+     * @var list<array{number: int, text: string, seconds: int}>
      */
     #[ORM\Column(type: Types::JSON)]
     private array $log = [];
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $roundStartedAt = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $roundEndedAt = null;
+
+    /** Number of log entries in the current round */
+    #[ORM\Column(type: Types::INTEGER)]
+    private int $roundActions = 0;
 
     // The type is required: Doctrine cannot detect it for optimistic locking.
     #[ORM\Version]
@@ -130,19 +143,53 @@ class Game
     }
 
     /**
-     * @return list<string>
+     * @return list<array{number: int|null, text: string, seconds: int|null}>
      */
     public function getLog(): array
     {
-        return $this->log;
+        // Games from before the numbered log store plain strings.
+        return array_map(
+            static fn (array|string $entry): array => \is_string($entry) ? ['number' => null, 'text' => $entry, 'seconds' => null] : $entry,
+            $this->log,
+        );
     }
 
-    /**
-     * @param list<string> $lines
-     */
-    public function appendLog(array $lines): void
+    public function startRound(\DateTimeImmutable $now): void
     {
-        $this->log = \array_slice([...$this->log, ...$lines], -self::LOG_SIZE);
+        $this->roundStartedAt = $now;
+        $this->roundEndedAt = null;
+        $this->roundActions = 0;
+    }
+
+    public function endRound(\DateTimeImmutable $now): void
+    {
+        $this->roundEndedAt ??= $now;
+    }
+
+    public function logAction(string $text, \DateTimeImmutable $now): void
+    {
+        ++$this->roundActions;
+        $this->log[] = [
+            'number' => $this->roundActions,
+            'text' => $text,
+            'seconds' => null === $this->roundStartedAt ? 0 : $now->getTimestamp() - $this->roundStartedAt->getTimestamp(),
+        ];
+        $this->log = \array_slice($this->log, -self::LOG_SIZE);
+    }
+
+    public function getRoundStartedAt(): ?\DateTimeImmutable
+    {
+        return $this->roundStartedAt;
+    }
+
+    public function getRoundEndedAt(): ?\DateTimeImmutable
+    {
+        return $this->roundEndedAt;
+    }
+
+    public function getRoundActions(): int
+    {
+        return $this->roundActions;
     }
 
     public function getVersion(): int

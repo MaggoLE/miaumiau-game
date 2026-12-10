@@ -172,6 +172,31 @@ final class GameControllerTest extends WebTestCase
         self::assertCount(2, $this->hand($game, $me));
     }
 
+    public function testLogIsNumberedPerRoundWithElapsedTime(): void
+    {
+        $game = $this->createGame(timeLimit: 0);
+        $actionsBefore = $this->reload($game)->getRoundActions();
+        $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('HQ', 'C7', 'DK');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        self::mockTime('+75 seconds');
+        $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'HQ', 'call' => 'none']);
+        $crawler = $this->client->followRedirect();
+
+        $newest = $crawler->filter('.log li')->first();
+        self::assertSame((string) ($actionsBefore + 1), $newest->filter('.log-number')->text());
+        self::assertSame('Anna legt Herz Dame.', $newest->filter('.log-text')->text());
+        self::assertSame('1:15', $newest->filter('.log-time')->text());
+
+        // The list counts down from the newest entry.
+        $numbers = $crawler->filter('.log .log-number')->each(static fn ($node): int => (int) $node->text());
+        self::assertSame(range($actionsBefore + 1, 1), $numbers);
+
+        self::assertSelectorTextContains('.status', '1:15 · '.($actionsBefore + 1).' Aktionen');
+    }
+
     public function testTimeLimitCanBeOff(): void
     {
         $game = $this->createGame(timeLimit: 0);
@@ -193,15 +218,20 @@ final class GameControllerTest extends WebTestCase
 
     public function testFinishedRoundShowsTheResult(): void
     {
-        $game = $this->createGame(bots: 1);
+        $game = $this->createGame(bots: 1, timeLimit: 0);
         $this->arrange($game, static function (RoundState $state, string $me): void {
             $state->player($me)->hand = Card::listFromCodes('HJ');
             $state->player('bot-1')->hand = Card::listFromCodes('C10', 'SA');
             $state->discardPile = [Card::fromCode('H10')];
         });
 
+        $actionsBefore = $this->reload($game)->getRoundActions();
+        self::mockTime('+754 seconds');
         $this->client->request('POST', '/spiel/'.$game->getId().'/legen', ['play' => 'HJ|C', 'call' => 'maumau']);
         $this->client->followRedirect();
+
+        // Playing the jack, the call and the end of the round are three actions.
+        self::assertSelectorTextContains('.result .round-stats', 'Die Runde dauerte 12:34 und hatte '.($actionsBefore + 3).' Aktionen.');
 
         self::assertSelectorTextContains('.result h2', 'Du gewinnst die Runde!');
         self::assertSelectorTextContains('.result', 'Strafpunkte ×2');
@@ -272,7 +302,7 @@ final class GameControllerTest extends WebTestCase
         $arrange($state, $me);
 
         $game->storeMatch($match, new \DateTimeImmutable());
-        $game->setTurnDeadline(new \DateTimeImmutable('2026-12-10 12:00:10'));
+        $game->setTurnDeadline(null === $match->settings->turnTimeLimit ? null : new \DateTimeImmutable('2026-12-10 12:00:10'));
         $this->entityManager()->flush();
         $this->entityManager()->clear();
 
