@@ -1,0 +1,3 @@
+{# A small card for the examples. Variables: suit (C, S, H, D), rank (7, 8, 9, 10, B, D, K, A) #}
+{% set symbols = {C: '♣', S: '♠', H: '♥', D: '♦'} %}
+<span class="mini-card {{ suit in ['H', 'D'] ? 'red' }}" title="{{ {C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo'}[suit] }} {{ {B: 'Bube', D: 'Dame', K: 'König', A: 'As'}[rank] ?? rank }}">{{ symbols[suit] }}&#8239;{{ rank }}</span>

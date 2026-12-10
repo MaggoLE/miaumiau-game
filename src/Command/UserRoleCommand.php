@@ -10,7 +10,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * The only way to make a user an admin: nobody can do it in the web interface.
+ * Makes the first admin. After that, admins give the role in the admin area.
  */
 #[AsCommand(name: 'app:user:role', description: 'Puts a user into the group "admin" or "player"')]
 final readonly class UserRoleCommand

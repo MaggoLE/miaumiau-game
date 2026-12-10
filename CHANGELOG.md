@@ -8,6 +8,8 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Security
 
 - All forms send a CSRF token. The server rejects a new game or a move
@@ -22,8 +24,8 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   attempts per minute, the login is blocked for a while.
 - New mail with a confirmation link on request, at most 3 mails per hour for
   an address. The answer is the same for every address.
-- Two groups: players and admins. The command `app:user:role` puts a user into
-  a group. Nobody can become an admin in the web interface.
+- Two groups: players and admins. The command `app:user:role` makes the
+  first admin. After that, admins give and take the role in the admin area.
 - Login log with time, result, anonymized IP address and browser of every
   login and failed attempt. The command `app:login-log:prune` deletes entries
   older than 90 days.
@@ -35,7 +37,8 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 - Profile page `/profil`: a player can change the player name, the email
   address and the password. Running games show the new player name. A new
   email address counts only after the confirmation link in a mail to that
-  address. A new password needs the current password.
+  address. That address gets at most 3 mails per hour. A new password needs
+  the current password.
 - Avatars: every account gets a random cat. On the profile page the player
   can choose fur, pattern, eyes and accessory, with a live preview. Bots get a
   fixed cat, guests a grey symbol. Avatars show at the table and next to the
@@ -62,6 +65,15 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
     in, and an open session ends with the next click;
   - an admin can give and take the admin role and mark an email address as
     confirmed. An admin cannot block the own account or take the own role.
+- Skill `miaumiau-dev` for developers: the workflow for a change and a
+  release, known pitfalls, and scripts. `check.sh` runs all checks in one
+  go, `test-user.sh` makes and deletes test accounts (command
+  `app:dev:test-user`, dev only), `mail-link.sh` prints the link of the
+  newest mail in Mailpit, `urls.sh` the local addresses.
+- Rules page `/spielregeln` for everybody, with or without an account: the
+  rules in plain German with examples, a table of contents and an overview of
+  the special cards. The header links to it on every page. At the table the
+  link opens a new tab.
 - Every password field has a button with an eye symbol that shows or hides
   the password, so a player can check a long password before sending it.
 - A logged-in player plays with the player name of the account and can open
@@ -83,6 +95,8 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ### Fixed
 
+- On small screens the header links wrap to a second line, and wide tables
+  scroll inside their box instead of widening the page.
 - `docs/development.md` explains that a new property of a stored class is
   uninitialized in old games. A default value of the constructor does not help.
 

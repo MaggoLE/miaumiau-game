@@ -287,6 +287,11 @@ nickname, the bot count and the bot names for the next new game.
 
 ## Browser (`templates/`, `assets/`)
 
+- `rules/index.html.twig` (`/spielregeln`, `RulesController`) explains the
+  rules for players, open to everybody. The header links to it on every page.
+  At the table the link opens a new tab, so the game stays open. Each section
+  names the rules it explains in `data-rules`, and `RulesPageTest` compares
+  them with `Game-Rules.md`.
 - `game/_table.html.twig` is the whole table inside the Turbo frame `table`.
   A move reloads only this frame.
 - `table_controller.js` (Stimulus):

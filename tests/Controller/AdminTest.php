@@ -75,6 +75,32 @@ final class AdminTest extends WebTestCase
         self::assertSelectorTextContains('.admin', 'Keine Benutzer gefunden.');
     }
 
+    public function testUserListHasPages(): void
+    {
+        $this->client->loginUser($this->createUser('chef@example.com', 'Chefkatze', admin: true));
+        for ($i = 1; $i <= 50; ++$i) {
+            $user = new User(new \DateTimeImmutable('2026-11-01'));
+            $user->setEmail(\sprintf('katze%02d@example.com', $i));
+            $user->setPlayerName(\sprintf('Katze %02d', $i));
+            $user->setPassword('-');
+            $this->entityManager()->persist($user);
+        }
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/admin');
+        self::assertCount(50, $crawler->filter('.admin-table tbody tr'));
+        self::assertSelectorTextContains('.admin-pages', 'Seite 1 von 2');
+
+        $crawler = $this->client->click($crawler->selectLink('Weiter ›')->link());
+        self::assertCount(1, $crawler->filter('.admin-table tbody tr'));
+        self::assertSelectorTextContains('.admin-pages', 'Seite 2 von 2');
+
+        $this->client->request('GET', '/admin?page=0');
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/admin?page=abc');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testDetailPageShowsGamesStatisticsAndLogins(): void
     {
         $anna = $this->createUser('anna@example.com', 'Anna');

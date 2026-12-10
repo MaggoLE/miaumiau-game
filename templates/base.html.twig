@@ -14,11 +14,14 @@
         <header class="site-header">
             <a href="{{ path('home') }}" class="logo" data-turbo-frame="_top">Miau<span>miau</span></a>
             <nav class="account-nav">
+                {# At the table the rules open in a new tab, so the game stays open. #}
+                {% set atTable = app.current_route starts with 'game_' %}
                 {% if app.user %}
                     <a href="{{ path('app_profile') }}" class="account-name" data-turbo-frame="_top">
                         {{ include('avatar/_avatar.html.twig', {avatar: user_avatar(app.user), size: 28}) }}
                         {{ app.user.playerName }}
                     </a>
+                    <a href="{{ path('rules') }}" class="rules-link" data-turbo-frame="_top"{% if atTable %} target="_blank" rel="noopener"{% endif %}>Spielregeln</a>
                     {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('admin_users') }}" class="admin-link" data-turbo-frame="_top">Admin</a>
                     {% endif %}
@@ -27,6 +30,7 @@
                         <button type="submit" class="link-button">Abmelden</button>
                     </form>
                 {% else %}
+                    <a href="{{ path('rules') }}" class="rules-link" data-turbo-frame="_top"{% if atTable %} target="_blank" rel="noopener"{% endif %}>Spielregeln</a>
                     <a href="{{ path('app_login') }}" data-turbo-frame="_top">Anmelden</a>
                     <a href="{{ path('app_register') }}" data-turbo-frame="_top">Registrieren</a>
                 {% endif %}

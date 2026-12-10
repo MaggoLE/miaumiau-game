@@ -18,12 +18,14 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -47,6 +49,8 @@ final class ProfileController extends AbstractController
         GameRepository $games,
         UserPasswordHasherInterface $hasher,
         AccountMailer $mailer,
+        #[Autowire(service: 'limiter.account_mail')]
+        RateLimiterFactoryInterface $accountMailLimiter,
     ): Response {
         $avatarForm = $this->container->get('form.factory')->createNamed('avatar', AvatarType::class, $user->getAvatar()->toArray());
         $imageForm = $this->container->get('form.factory')->createNamed('avatar_image', AvatarImageType::class);
@@ -92,6 +96,9 @@ final class ProfileController extends AbstractController
                 $emailForm->get('email')->addError(new FormError('Das ist schon deine E-Mail-Adresse.'));
             } elseif (null !== $users->findOneByEmail($email)) {
                 $emailForm->get('email')->addError(new FormError('Diese E-Mail-Adresse ist schon registriert.'));
+            } elseif (!$accountMailLimiter->create($email)->consume()->isAccepted()) {
+                // The limit protects the owner of the address from mails that somebody else requests.
+                $emailForm->get('email')->addError(new FormError('An diese Adresse sind schon mehrere Mails unterwegs. Versuche es in einer Stunde noch einmal.'));
             } else {
                 $user->setPendingEmail($email);
                 $this->entityManager->flush();

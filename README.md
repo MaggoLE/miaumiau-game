@@ -4,8 +4,9 @@ Miaumiau is an online card game based on Mau Mau, with many additional rules:
 two decks, draw chains, doubles, a suit wish with jacks, calls ("Miau" and
 "Miau Miau") and penalty points. The game is in German.
 
-At the moment a guest plays in the browser against 1 to 5 bots. Accounts and
-real-time multiplayer are planned (see [Roadmap](#roadmap)).
+At the moment a player plays in the browser against 1 to 5 bots, as a guest
+with a nickname or with an account. Real-time multiplayer is planned (see
+[Roadmap](#roadmap)).
 
 ## Documentation
 
@@ -14,11 +15,13 @@ real-time multiplayer are planned (see [Roadmap](#roadmap)).
 | [Game-Rules.md](Game-Rules.md) | The rule book (German). Every rule has an ID such as `JACK-04`. Code and tests refer to these IDs. |
 | [docs/architecture.md](docs/architecture.md) | How the code is organized: rule engine, persistence, web layer, browser code. |
 | [docs/development.md](docs/development.md) | Setup, tests, conventions, how to add a rule or a setting. |
-| [CHANGELOG.md](CHANGELOG.md) | What changed, by version. The current version is 0.1.0. |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, by version. The current version is 0.2.0. |
 | [AGENTS.md](AGENTS.md) | Conventions for coding agents and for writing. |
 
 ## Features
 
+- Rules page `/spielregeln` with the rules in plain German, for guests and
+  players.
 - New game form: nickname, number of bots (default 2) and their names, match
   mode, start player, time per turn.
 - Match modes:
@@ -87,8 +90,14 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
 
 ## Roadmap
 
-1. Game against bots in the browser (done).
-2. Accounts: registration with login, and guests with a nickname.
+1. Game against bots in the browser (done, 0.1.0).
+2. Accounts: registration with login, profile with avatar, admin area, and
+   guests with a nickname (done, 0.2.0).
 3. Real-time multiplayer with Mercure: lobby, invite link, server-side timer,
    disconnect detection.
 4. Later: statistics and more.
+
+Before the game goes online for the public, it needs an Impressum and a
+Datenschutzerklärung, German error pages (403, 404, 500), and the
+`trusted_proxies` setting of the server, so that the login log gets the real
+IP address.

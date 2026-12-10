@@ -250,6 +250,37 @@ final class ProfileTest extends WebTestCase
         self::assertResponseRedirects('/anmelden');
     }
 
+    public function testEmailChangeSendsAtMostThreeMailsPerHourToAnAddress(): void
+    {
+        $this->client->loginUser($this->createUser('anna@example.com', 'Anna'));
+
+        for ($i = 0; $i < 4; ++$i) {
+            $this->changeEmail('opfer@example.com', self::PASSWORD);
+        }
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#email', 'An diese Adresse sind schon mehrere Mails unterwegs.');
+        self::assertCount(3, self::getMailerMessages());
+    }
+
+    public function testSmallProfileFormsNeedACsrfToken(): void
+    {
+        $user = $this->createUser('anna@example.com', 'Anna', uploadAllowed: true);
+        $user->setAvatarImage('bild.webp');
+        $user->setPendingEmail('neu@example.com');
+        $this->entityManager()->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('POST', '/profil/baukasten', ['_token' => 'falsch']);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', '/profil/email-abbrechen');
+        self::assertResponseStatusCodeSame(403);
+
+        $user = $this->reload($user);
+        self::assertSame('bild.webp', $user->getAvatarImage());
+        self::assertSame('neu@example.com', $user->getPendingEmail());
+    }
+
     public function testCancelledEmailChangeMakesTheLinkUseless(): void
     {
         $user = $this->createUser('anna@example.com', 'Anna');

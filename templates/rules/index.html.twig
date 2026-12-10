@@ -1,0 +1,211 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Spielregeln · Miaumiau{% endblock %}
+
+{% macro card(suit, rank) %}{{ include('rules/_card.html.twig', {suit: suit, rank: rank}) }}{% endmacro %}
+{% import _self as c %}
+
+{% block body %}
+<div class="rules">
+    <nav class="panel rules-toc" aria-label="Inhalt">
+        <h2>Inhalt</h2>
+        <ol>
+            <li><a href="#ueberblick">Überblick</a></li>
+            <li><a href="#vorbereitung">Vorbereitung</a></li>
+            <li><a href="#zug">Dein Zug</a></li>
+            <li><a href="#sonderkarten">Sonderkarten</a></li>
+            <li><a href="#ziehkette">7 und 8: Ziehkette</a></li>
+            <li><a href="#neun">9: Richtungswechsel</a></li>
+            <li><a href="#as">As: Aussetzen</a></li>
+            <li><a href="#bube">Bube: Farbwunsch</a></li>
+            <li><a href="#ansagen">„Miau“ und „Miau Miau“</a></li>
+            <li><a href="#rundenende">Rundenende</a></li>
+            <li><a href="#strafpunkte">Strafpunkte</a></li>
+            <li><a href="#partie">Partie und Spielmodi</a></li>
+            <li><a href="#zeit">Zeitlimit und Ausscheiden</a></li>
+            <li><a href="#begriffe">Begriffe</a></li>
+        </ol>
+    </nav>
+
+    <article class="rules-text">
+        <section class="panel" id="ueberblick" data-rules="TURN-01">
+            <h1>Spielregeln</h1>
+            <p class="rules-lead">Miaumiau ist Mau-Mau mit vielen Extras. Wer zuerst alle Karten los ist, gewinnt die Runde. Alle anderen bekommen Strafpunkte für die Karten, die sie noch auf der Hand haben. Über mehrere Runden gewinnt, wer die <strong>wenigsten Strafpunkte</strong> hat.</p>
+            <p>Das Besondere: Gespielt wird mit zwei Kartenspielen. Jede Karte gibt es also zweimal, und zwei gleiche Karten darfst du zusammen als <strong>Doppel</strong> legen. Dazu kommen Ziehketten, Farbwünsche und die Ansagen „Miau“ und „Miau Miau“.</p>
+        </section>
+
+        <section class="panel" id="vorbereitung" data-rules="SETUP-01 SETUP-02 SETUP-03 SETUP-04 SETUP-05 SETUP-06">
+            <h2>Vorbereitung</h2>
+            <ul>
+                <li><strong>Karten:</strong> zwei Skatblätter, zusammen 64 Karten. Die Farben sind Kreuz ♣, Pik ♠, Herz ♥ und Karo ♦, die Werte 7, 8, 9, 10, Bube, Dame, König und As.</li>
+                <li><strong>Spieler:</strong> 2 bis 6, Menschen und Bots gemischt.</li>
+                <li><strong>Austeilen:</strong> Jeder bekommt 7 Karten. Der Rest ist der verdeckte <strong>Ziehstapel</strong>.</li>
+                <li><strong>Startkarte:</strong> Die oberste Karte des Ziehstapels kommt offen auf den <strong>Ablagestapel</strong>. Ist sie eine Sonderkarte, wirkt sie auf den ersten Spieler, als hätte sie jemand gelegt. Eine 7 als Startkarte heißt also: Der erste Spieler muss 3 Karten ziehen oder die Kette verlängern. Ist die Startkarte ein Bube, wünscht sich der erste Spieler eine Farbe.</li>
+                <li><strong>Wer beginnt:</strong> Je nach Einstellung beginnt reihum von Runde zu Runde ein anderer Spieler, oder der Startspieler wird ausgelost.</li>
+            </ul>
+            <p class="muted">Die Reihenfolge der Werte ist 7, 8, 9, 10, Bube, Dame, König, As. Für das Spiel spielt sie keine Rolle.</p>
+        </section>
+
+        <section class="panel" id="zug" data-rules="TURN-02 TURN-03 PLAY-01 PLAY-02 PLAY-03 PLAY-05 DRAW-01 DRAW-02 DRAW-03 DRAW-04">
+            <h2>Dein Zug</h2>
+            <p>Gespielt wird im Uhrzeigersinn, bis eine 9 die Richtung umdreht. Wenn du dran bist, machst du genau <strong>eins</strong> von beiden:</p>
+            <div class="rules-choice">
+                <div>
+                    <h3>Karte legen</h3>
+                    <p>Du legst eine Karte mit <strong>gleicher Farbe</strong> oder <strong>gleichem Wert</strong> wie die oberste Karte des Ablagestapels.</p>
+                    <p class="rules-example">Auf {{ c.card('C', '10') }} passt {{ c.card('C', '9') }} (gleiche Farbe) oder {{ c.card('H', '10') }} (gleicher Wert).</p>
+                </div>
+                <div>
+                    <h3>Karte ziehen</h3>
+                    <p>Kannst du nicht legen, ziehst du <strong>1 Karte</strong>. Du darfst auch ziehen, wenn du legen könntest. Danach ist dein Zug vorbei, auch wenn die gezogene Karte passen würde.</p>
+                </div>
+            </div>
+
+            <h3>Nie dieselbe Karte auf dieselbe Karte</h3>
+            <p>Weil es jede Karte zweimal gibt, könnte eine Karte auf ihre Zwillingskarte fallen. Das ist verboten.</p>
+            <p class="rules-example">Auf {{ c.card('C', '10') }} darfst du kein zweites {{ c.card('C', '10') }} legen. Auch {{ c.card('C', '7') }} auf {{ c.card('C', '7') }} ist nicht erlaubt, selbst in einer Ziehkette.</p>
+
+            <h3>Doppel</h3>
+            <p>Hast du beide gleichen Karten, darfst du sie <strong>zusammen</strong> in einem Zug legen. Die erste Karte muss passen, die zweite darf dann auf ihre Zwillingskarte. Bei Sonderkarten zählt die Wirkung doppelt (siehe <a href="#sonderkarten">Sonderkarten</a>).</p>
+            <p class="rules-example">Auf {{ c.card('H', 'K') }} legst du {{ c.card('H', '7') }}{{ c.card('H', '7') }} als Doppel. Die Ziehkette wächst um 6 Karten.</p>
+
+            <h3>Wenn der Ziehstapel leer ist</h3>
+            <p>Dann wird der Ablagestapel ohne seine oberste Karte gemischt und wird zum neuen Ziehstapel. Reichen die Karten trotzdem nicht, ziehst du nur so viele, wie da sind. Die übrigen Strafkarten verfallen: Glück gehabt.</p>
+            <p class="muted">Ist eine Ziehkette oder ein Farbwunsch offen, gelten zusätzlich deren Regeln. Sie haben Vorrang.</p>
+        </section>
+
+        <section class="panel" id="sonderkarten" data-rules="PLAY-04">
+            <h2>Sonderkarten</h2>
+            <div class="rules-table-wrap">
+                <table class="rules-table">
+                    <thead><tr><th>Karte</th><th>Wirkung</th><th>Als Doppel</th></tr></thead>
+                    <tbody>
+                        <tr><td>{{ c.card('S', '7') }}</td><td><a href="#ziehkette">Ziehkette</a>: +3 Karten</td><td>+6 Karten</td></tr>
+                        <tr><td>{{ c.card('S', '8') }}</td><td><a href="#ziehkette">Ziehkette</a>: +1 Karte</td><td>+2 Karten</td></tr>
+                        <tr><td>{{ c.card('S', '9') }}</td><td><a href="#neun">Spielrichtung umdrehen</a></td><td>zweimal umdrehen, also keine Änderung</td></tr>
+                        <tr><td>{{ c.card('S', 'A') }}</td><td><a href="#as">Der nächste Spieler setzt aus</a></td><td>Die nächsten zwei Spieler setzen aus</td></tr>
+                        <tr><td>{{ c.card('S', 'B') }}</td><td><a href="#bube">Du wünschst dir eine Farbe</a></td><td>ein Farbwunsch</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel" id="ziehkette" data-rules="CHAIN-01 CHAIN-02 CHAIN-03 CHAIN-04 CHAIN-05 CHAIN-06">
+            <h2>7 und 8: Ziehkette</h2>
+            <p>Eine <strong>7</strong> startet eine Ziehkette mit 3 Karten, eine <strong>8</strong> mit 1 Karte. Der nächste Spieler hat zwei Möglichkeiten:</p>
+            <ul>
+                <li><strong>Verlängern:</strong> Auf eine 7 passt <strong>jede 7</strong> oder eine <strong>8 in derselben Farbe</strong>. Auf eine 8 passt <strong>jede 8</strong> oder eine <strong>7 in derselben Farbe</strong>. Die Strafkarten zählen zusammen, und der übernächste Spieler steht vor derselben Wahl.</li>
+                <li><strong>Ziehen:</strong> Er zieht alle Karten der Kette. Das darf er auch, wenn er verlängern könnte.</li>
+            </ul>
+            <p class="rules-example">{{ c.card('H', '7') }} → {{ c.card('C', '7') }} → {{ c.card('C', '8') }}: Die Kette ist 3 + 3 + 1 = <strong>7 Karten</strong> lang. Wer jetzt nicht verlängert, zieht 7 Karten.</p>
+            <p>Solange die Kette offen ist, darf niemand eine andere Karte legen, auch keinen Buben. Wer die Kette gezogen hat, ist fertig mit seinem Zug. Der nächste Spieler legt danach ganz normal auf die oberste 7 oder 8, ohne Strafe.</p>
+            <p class="muted">Auch hier gilt: keine Karte auf ihre Zwillingskarte. Doppel sind erlaubt.</p>
+        </section>
+
+        <section class="panel" id="neun" data-rules="DIR-01 DIR-02">
+            <h2>9: Richtungswechsel</h2>
+            <p>Eine 9 dreht die Spielrichtung um. Spielen nur zwei Spieler, hat die 9 keine Wirkung.</p>
+        </section>
+
+        <section class="panel" id="as" data-rules="SKIP-01 SKIP-02 SKIP-03 SKIP-04">
+            <h2>As: Aussetzen</h2>
+            <ul>
+                <li>Nach einem As setzt der <strong>nächste Spieler</strong> aus.</li>
+                <li>Nach einem <strong>Doppel-As</strong> setzen die nächsten zwei Spieler aus.</li>
+                <li>Wer aussetzen muss, setzt aus. Ein eigenes As hilft nicht dagegen.</li>
+                <li>Bei zwei Spielern bist du nach einem As gleich noch mal dran, nach einem Doppel-As sogar noch zweimal.</li>
+            </ul>
+        </section>
+
+        <section class="panel" id="bube" data-rules="JACK-01 JACK-02 JACK-03 JACK-04 JACK-05">
+            <h2>Bube: Farbwunsch</h2>
+            <p>Den Buben darfst du auf <strong>jede Karte</strong> legen, außer während einer Ziehkette und auf einen Buben (siehe unten). Dann wünschst du dir eine Farbe, auch die Farbe deines Buben.</p>
+            <p>Der nächste Spieler muss eine Karte in der gewünschten Farbe legen. Kann oder will er das nicht, zieht er 1 Karte, und der Wunsch gilt für den nächsten Spieler weiter. Der Wunsch bleibt, <strong>bis ihn jemand erfüllt</strong>.</p>
+            <p class="rules-example">Du legst {{ c.card('D', 'B') }} und wünschst dir Pik. Der nächste Spieler muss ein Pik legen, zum Beispiel {{ c.card('S', '10') }}, sonst zieht er.</p>
+            <h3>„Bube auf Bube stinkt“</h3>
+            <p>Liegt ein Bube oben, den ein anderer gelegt hat, darf niemand einen Buben darauf legen, auch nicht in der gewünschten Farbe. Nur dein eigenes Doppel aus zwei Buben ist erlaubt.</p>
+            <h3>Bube als Startkarte</h3>
+            <p>Ist die Startkarte ein Bube, wünscht sich der erste Spieler zu Beginn seines Zuges eine Farbe. Der Wunsch gilt schon für ihn selbst. Läuft seine Zeit ab, gilt die Farbe des Buben als gewünscht.</p>
+        </section>
+
+        <section class="panel" id="ansagen" data-rules="CALL-01 CALL-02 CALL-03">
+            <h2>„Miau“ und „Miau Miau“</h2>
+            <p>Die Ansage machst du mit den Knöpfen <strong>„Miau“</strong> und <strong>„Miau Miau“</strong> am Tisch. Wähle sie, <strong>bevor</strong> du die Karte legst. Sie gehört zu deinem Zug.</p>
+            <div class="rules-table-wrap">
+                <table class="rules-table">
+                    <thead><tr><th>Wann</th><th>Ansage</th><th>Vergessen</th></tr></thead>
+                    <tbody>
+                        <tr><td>Nach deinem Zug hast du noch 1 Karte</td><td>„Miau“</td><td>1 Strafkarte</td></tr>
+                        <tr><td>Du legst deine letzte Karte oder dein letztes Doppel</td><td>„Miau Miau“</td><td>1 Strafkarte, und die Runde geht weiter</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>Wer „Miau“ oder „Miau Miau“ ansagt, obwohl es nicht stimmt, zieht <strong>3 Strafkarten</strong>.</p>
+        </section>
+
+        <section class="panel" id="rundenende" data-rules="END-01 END-02 END-03">
+            <h2>Rundenende</h2>
+            <p>Legst du deine letzte Karte mit der richtigen Ansage, endet die Runde sofort, und du hast gewonnen.</p>
+            <h3>Letzte Karte ist eine 7 oder 8</h3>
+            <p>Dann läuft die Ziehkette erst zu Ende:</p>
+            <ul>
+                <li>Zieht ein <strong>anderer Spieler</strong> die Kette, endet danach die Runde. Die gezogenen Karten zählen bei ihm als Strafpunkte mit.</li>
+                <li>Kommt die Kette <strong>zu dir zurück</strong>, ziehst du die Karten selbst, und die Runde geht ganz normal weiter.</li>
+            </ul>
+            <p>Verlängert ein anderer Spieler die Kette mit seiner letzten Karte, gilt für ihn dasselbe. Ist die Kette gezogen, gewinnt von den Spielern ohne Karten der, der <strong>zuerst</strong> keine Karten mehr hatte.</p>
+        </section>
+
+        <section class="panel" id="strafpunkte" data-rules="SCORE-01 SCORE-02 SCORE-03 SCORE-04">
+            <h2>Strafpunkte</h2>
+            <p>Am Ende der Runde zählen alle außer dem Gewinner ihre Handkarten. Der Gewinner bekommt 0 Punkte. Weniger Punkte sind besser.</p>
+            <div class="rules-table-wrap">
+                <table class="rules-table rules-points">
+                    <thead><tr><th>Karte</th><th>7</th><th>8</th><th>9</th><th>10</th><th>Bube</th><th>Dame</th><th>König</th><th>As</th></tr></thead>
+                    <tbody><tr><th>Punkte</th><td>7</td><td>8</td><td>9</td><td>10</td><td>20</td><td>10</td><td>10</td><td>11</td></tr></tbody>
+                </table>
+            </div>
+            <ul>
+                <li>Gewinnt jemand mit einem <strong>Buben</strong> als letzter Karte, zählen die Punkte aller anderen <strong>doppelt</strong>.</li>
+                <li>Gewinnt jemand mit einem <strong>Doppel aus zwei Buben</strong>, zählen sie <strong>vierfach</strong> (nicht zusätzlich doppelt).</li>
+            </ul>
+            <p class="rules-example">Du hast {{ c.card('C', 'B') }}{{ c.card('H', '9') }}{{ c.card('S', 'A') }} auf der Hand: 20 + 9 + 11 = <strong>40 Punkte</strong>. Hat der Gewinner mit einem Buben beendet, sind es 80.</p>
+        </section>
+
+        <section class="panel" id="partie" data-rules="MATCH-01 MATCH-02 MATCH-03">
+            <h2>Partie und Spielmodi</h2>
+            <p>Beim Start eines Spiels wählst du den Modus:</p>
+            <ul>
+                <li><strong>Eine Runde:</strong> Wer die Runde gewinnt, gewinnt das Spiel.</li>
+                <li><strong>Feste Rundenzahl:</strong> Ihr spielt eine feste Zahl von Runden (1 bis 50, normal 5) und zählt die Strafpunkte zusammen.</li>
+                <li><strong>Punktgrenze:</strong> Ihr spielt, bis jemand die Punktgrenze erreicht (normal 500), und zählt die Strafpunkte zusammen.</li>
+            </ul>
+            <p>Bei den letzten beiden gewinnt, wer am Ende die <strong>wenigsten</strong> Strafpunkte hat. Haben mehrere gleich wenige, spielen nur sie eine <strong>Entscheidungsrunde</strong>. Wer sie gewinnt, gewinnt das Spiel. Ihre Strafpunkte zählen nicht zum Punktestand.</p>
+            <p>Wer ausscheidet, hat das Spiel verloren und erscheint nicht mehr in der Wertung.</p>
+        </section>
+
+        <section class="panel" id="zeit" data-rules="ONLINE-01 ONLINE-02 ONLINE-03 ONLINE-04">
+            <h2>Zeitlimit und Ausscheiden</h2>
+            <ul>
+                <li><strong>Zeitlimit:</strong> Beim Start kannst du eine Zeit pro Zug wählen (10 bis 60 Sekunden) oder ohne Zeitlimit spielen. Das ist die Standardeinstellung.</li>
+                <li><strong>Zeit abgelaufen:</strong> Dann wird für dich automatisch gezogen: bei einer offenen Ziehkette die ganze Kette, sonst 1 Karte.</li>
+                <li><strong>Verbindung verloren:</strong> Wer die Verbindung verliert, scheidet aus. Seine Karten werden in den Ziehstapel gemischt, und die anderen spielen weiter.</li>
+                <li><strong>Allein übrig:</strong> Bleibt nur ein Spieler übrig, gewinnt er die Runde.</li>
+            </ul>
+        </section>
+
+        <section class="panel" id="begriffe">
+            <h2>Begriffe</h2>
+            <dl class="rules-terms">
+                <dt>Ziehstapel</dt><dd>Der verdeckte Stapel, von dem gezogen wird.</dd>
+                <dt>Ablagestapel</dt><dd>Der offene Stapel. Es zählt nur seine oberste Karte.</dd>
+                <dt>Zwillingskarte</dt><dd>Die zweite Karte mit gleicher Farbe und gleichem Wert, zum Beispiel {{ c.card('C', '10') }} und {{ c.card('C', '10') }}.</dd>
+                <dt>Doppel</dt><dd>Zwei Zwillingskarten, die du zusammen legst.</dd>
+                <dt>Zug</dt><dd>Legen oder ziehen. Danach ist der Nächste dran.</dd>
+                <dt>Runde</dt><dd>Vom Austeilen, bis jemand gewonnen hat.</dd>
+                <dt>Partie</dt><dd>Eine oder mehrere Runden, je nach Spielmodus.</dd>
+            </dl>
+            <p><a href="#ueberblick">↑ Nach oben</a></p>
+        </section>
+    </article>
+</div>
+{% endblock %}

@@ -13,8 +13,10 @@ that a package is installed.
 - Code, comments, commit messages and docs are in English. The game interface
   and `Game-Rules.md` are in German. Talk to the user in German.
 - `Game-Rules.md` is the source of the rules. A rule change starts there, with
-  a rule ID, and needs a test whose `#[TestDox]` starts with that ID. An unclear
-  rule goes to "Offene Punkte" with a proposal. Ask the user instead of guessing.
+  a rule ID, and needs a test whose `#[TestDox]` starts with that ID. The rules
+  page for players (`templates/rules/index.html.twig`) explains every rule in
+  plain German, see `docs/development.md`. An unclear rule goes to "Offene
+  Punkte" with a proposal. Ask the user instead of guessing.
 - `src/Game/` is plain PHP and must not use Symfony.
 - A game is stored as a serialized `GameMatch`. A property added to a class of
   `src/Game/` is uninitialized in games stored before the change: default
@@ -28,6 +30,9 @@ that a package is installed.
 
 ### Workflow
 
+- The skill `miaumiau-dev` (`.claude/skills/miaumiau-dev/`) has the steps
+  to finish a change and a release, and scripts for the checks, test
+  accounts and Mailpit.
 - Never commit without asking the user first.
 - Commits are authored by MaggoLE (set in the local git config). Commit
   messages have no `Co-Authored-By` line.

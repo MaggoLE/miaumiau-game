@@ -43,6 +43,20 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
   ddev exec php bin/console app:login-log:prune
   ```
 
+- Make a confirmed test account for a browser check, and delete it with its
+  games afterwards. The command exists only in the dev environment. The
+  password goes to `var/test-user.txt`:
+
+  ```bash
+  .claude/skills/miaumiau-dev/scripts/test-user.sh create test@example.com --admin
+  ```
+
+  ```bash
+  .claude/skills/miaumiau-dev/scripts/test-user.sh delete test@example.com
+  ```
+
+- `.claude/skills/miaumiau-dev/scripts/mail-link.sh` prints the link of the
+  newest mail in Mailpit, and `urls.sh` the local addresses for a browser.
 - `MAILER_SENDER` in `.env` is the sender of the account mails.
 - Uploaded avatar images go to `public/uploads/avatars/`, which git ignores.
   In production this directory must be writable by PHP and must survive a
@@ -52,23 +66,19 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
 
 ## Checks
 
-Run these before a commit:
+Run all checks before a commit:
 
 ```bash
-ddev exec php bin/phpunit
+.claude/skills/miaumiau-dev/scripts/check.sh
 ```
 
-```bash
-ddev exec php bin/console lint:twig templates/
-```
+The script syncs the files, runs the migrations of both databases, validates
+the schema, runs `lint:container`, `lint:twig`, `lint:yaml` and PHPUnit, and
+shows the output only for a failed check. `check.sh <filter>` runs only the
+tests that match the filter.
 
-```bash
-ddev exec php bin/console lint:container
-```
-
-```bash
-ddev exec php bin/console doctrine:schema:validate
-```
+The skill `.claude/skills/miaumiau-dev/SKILL.md` describes the whole
+workflow for a change and a release, with known pitfalls.
 
 `ddev exec php bin/phpunit --testdox` lists the tests by rule ID.
 
@@ -99,7 +109,11 @@ ddev exec php bin/console doctrine:schema:validate
    Add a new rule class to `RuleBook::standard()`.
 4. If a log line is needed, add a `RoundEvent` type and describe it in
    `src/Table/EventDescriber.php`.
-5. Add an entry to [CHANGELOG.md](../CHANGELOG.md).
+5. Explain the rule for players on the rules page
+   (`templates/rules/index.html.twig`), in plain German, and add the rule ID
+   to the `data-rules` attribute of its section. `RulesPageTest` fails until
+   every rule of the rule book is on the page.
+6. Add an entry to [CHANGELOG.md](../CHANGELOG.md).
 
 ## Add a setting
 
