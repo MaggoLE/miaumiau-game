@@ -53,10 +53,12 @@ jobs:
             - name: Upload and activate
               env:
                   SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+                  # Apache may enter this folder, but not the home folder (deploy/activate.sh).
+                  RELEASES: /var/www/virtual/${{ secrets.SSH_USER }}/miaumiau/releases
               run: |
                   release="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
                   ssh_cmd="ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes"
                   rsync -az --exclude-from=deploy/rsync-exclude -e "$ssh_cmd" \
-                      --rsync-path="mkdir -p miaumiau/releases && rsync" \
-                      ./ "$SSH_TARGET:miaumiau/releases/$release/"
-                  $ssh_cmd "$SSH_TARGET" "bash miaumiau/releases/$release/deploy/activate.sh $release"
+                      --rsync-path="mkdir -p $RELEASES && rsync" \
+                      ./ "$SSH_TARGET:$RELEASES/$release/"
+                  $ssh_cmd "$SSH_TARGET" "bash $RELEASES/$release/deploy/activate.sh $release"

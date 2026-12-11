@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Activates an uploaded release on Uberspace 7. deploy.yml runs it on the server after the upload.
-# Usage: activate.sh <release name>   (a folder in ~/miaumiau/releases)
+# Usage: activate.sh <release name>   (a folder in /var/www/virtual/<account>/miaumiau/releases)
 set -euo pipefail
 
-base="$HOME/miaumiau"
+# Apache may enter /var/www/virtual/<account>, but not the home folder. The document root links here.
+base="/var/www/virtual/$(id -un)/miaumiau"
 release="$base/releases/$1"
 shared="$base/shared"
 keep=5

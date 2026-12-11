@@ -15,21 +15,27 @@ Run workflow, for a branch or a tag:
 2. The job `deploy` builds the app without the development packages
    (`composer install --no-dev`, `importmap:install`, `asset-map:compile`).
 3. `rsync` copies the app over SSH into a new folder
-   `~/miaumiau/releases/<time>-<commit>` on the server. `deploy/rsync-exclude`
+   `/var/www/virtual/$USER/miaumiau/releases/<time>-<commit>` on the server. `deploy/rsync-exclude`
    lists what does not go to the server.
 4. `deploy/activate.sh` runs on the server:
-   - it links `.env.local` and `public/uploads` to `~/miaumiau/shared`;
+   - it links `.env.local` and `public/uploads` to `/var/www/virtual/$USER/miaumiau/shared`;
    - it builds the cache and runs the migrations;
-   - it switches the link `~/miaumiau/current` to the new release in one
+   - it switches the link `/var/www/virtual/$USER/miaumiau/current` to the new release in one
      step, and restarts PHP;
    - it keeps the 5 newest releases.
 
 The server needs no access to GitHub. A push to `main` runs only the tests.
 
+The app lives in `/var/www/virtual/<account>/miaumiau`, not in the home
+folder. Apache may enter `/var/www/virtual/<account>` (group `apache`), but
+not `/home/<account>` (mode `drwx------`). A document root that links into the
+home folder does not work: Apache cannot see the folder and serves `html`
+instead.
+
 Layout on the server:
 
 ```text
-~/miaumiau/
+/var/www/virtual/<account>/miaumiau/
 ├── releases/<time>-<commit>/   one folder per deployment
 ├── shared/.env.local           secrets of the live system, never in git
 ├── shared/uploads/avatars/     uploaded avatar images
@@ -80,13 +86,15 @@ grep password ~/.my.cnf
 ### 4. Folders and `.env.local`
 
 ```bash
-mkdir -p ~/miaumiau/releases ~/miaumiau/shared/uploads/avatars
-nano ~/miaumiau/shared/.env.local
-chmod 600 ~/miaumiau/shared/.env.local
+mkdir -p /var/www/virtual/$USER/miaumiau/releases /var/www/virtual/$USER/miaumiau/shared/uploads/avatars
+nano /var/www/virtual/$USER/miaumiau/shared/.env.local
+chmod 600 /var/www/virtual/$USER/miaumiau/shared/.env.local
 ```
 
-Content of `~/miaumiau/shared/.env.local`. Make each secret with
-`openssl rand -hex 32`, a different one for each line that says so:
+Content of `/var/www/virtual/$USER/miaumiau/shared/.env.local`. Two lines need a new random
+secret: `APP_SECRET` and `MERCURE_JWT_SECRET`. Run `openssl rand -hex 32` once
+for each of them, and put the output in place of the placeholder. Never use
+the same value twice:
 
 ```dotenv
 APP_ENV=prod
@@ -119,9 +127,40 @@ admin area must show your own address with the last block as 0, not
 `127.0.0.0`. If it shows a private address such as `10.x.x.0`, use
 `private_ranges` instead of `127.0.0.1,::1`.
 
-Characters such as `@`, `:` or `/` in the database password must be
-URL-encoded in `DATABASE_URL`. The mail address in `MAILER_SENDER` must belong
-to the SMTP account, or the mails land in spam.
+Replace every placeholder in `<…>`, without the angle brackets. A value with
+spaces needs quotes. Symfony cannot read the file while a placeholder is left,
+and the deployment stops before the switch. This command must print nothing:
+
+```bash
+grep -n '<' /var/www/virtual/$USER/miaumiau/shared/.env.local
+```
+
+Without a mailbox yet, `MAILER_DSN=null://null` works: the app runs, but the
+account mails do not arrive.
+
+Passwords often contain characters such as `@`, `:` or `/`. In
+`DATABASE_URL` and `MAILER_DSN` they must be URL-encoded, or Symfony stops with
+"Malformed database connection URL". Make the two lines with these commands,
+and copy their output into the file. The first reads the database password
+from `~/.my.cnf`:
+
+```bash
+php -r '$c = parse_ini_file(getenv("HOME")."/.my.cnf", true, INI_SCANNER_RAW)["client"]; printf("DATABASE_URL=\"mysql://%s:%s@localhost:3306/%s_miaumiau?serverVersion=10.11.9-mariadb&charset=utf8mb4\"\n", rawurlencode($c["user"]), rawurlencode(trim($c["password"], "\"")), $c["user"]);'
+```
+
+```bash
+ php -r 'printf("MAILER_DSN=\"smtp://%s:%s@%s:587\"\n", rawurlencode($argv[1]), rawurlencode($argv[2]), $argv[3]);' 'USER' 'PASSWORD' 'SERVER'
+```
+
+The space before the second command keeps the mail password out of the shell
+history. Test the database connection in the newest release:
+
+```bash
+cd "$(ls -d /var/www/virtual/$USER/miaumiau/releases/*/ | sort | tail -n 1)" && php bin/console dbal:run-sql "SELECT 1"
+```
+
+The mail address in `MAILER_SENDER` must belong to the SMTP account, or the
+mails land in spam.
 
 ### 5. Deploy key (on your computer)
 
@@ -166,7 +205,7 @@ the server.
 ### 7. First deployment
 
 GitHub > Actions > Deploy > Run workflow > choose `main` or a tag > Run
-workflow. After the deployment the link `~/miaumiau/current` exists.
+workflow. After the deployment the link `/var/www/virtual/$USER/miaumiau/current` exists.
 
 ### 8. Document root
 
@@ -174,7 +213,7 @@ Uberspace 7 serves a domain from `/var/www/virtual/<account>/<domain>` if this
 folder exists. Point it to the live release:
 
 ```bash
-ln -s ~/miaumiau/current/public /var/www/virtual/$USER/<domain>
+ln -s /var/www/virtual/$USER/miaumiau/current/public /var/www/virtual/$USER/<domain>
 ```
 
 Uberspace 7 serves PHP with Apache. `public/.htaccess` sends every path that
@@ -186,13 +225,13 @@ is not a file to `index.php`.
 - The cron job for the login log (`crontab -e`):
 
   ```text
-  0 4 * * * cd ~/miaumiau/current && php bin/console app:login-log:prune --no-interaction
+  0 4 * * * cd /var/www/virtual/<account>/miaumiau/current && php bin/console app:login-log:prune --no-interaction
   ```
 
 - Register in the browser, confirm the mail, then:
 
   ```bash
-  cd ~/miaumiau/current && php bin/console app:user:role <email> admin
+  cd /var/www/virtual/$USER/miaumiau/current && php bin/console app:user:role <email> admin
   ```
 
 Then go through the checklist in
@@ -203,8 +242,8 @@ Then go through the checklist in
 Switch the link back to the previous release and restart PHP:
 
 ```bash
-ls ~/miaumiau/releases
-ln -sfn ~/miaumiau/releases/<previous release> ~/miaumiau/current
+ls /var/www/virtual/$USER/miaumiau/releases
+ln -sfn /var/www/virtual/$USER/miaumiau/releases/<previous release> /var/www/virtual/$USER/miaumiau/current
 uberspace tools restart php
 ```
 
