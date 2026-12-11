@@ -8,6 +8,8 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 
 - Real-time updates with Mercure (`symfony/mercure-bundle`). DDEV runs the hub
@@ -21,31 +23,32 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   `/tisch/<token>` players join as guests or with their account. The host adds
   bots, removes seats, starts the game or closes the table. The lobby and the
   waiting room update live. The home page links to the tables.
+- Live table: at a table with several humans every move, bot move and
+  timeout reaches the other players at once, without a page reload. A bot
+  moves only once, even when every browser at the table asks for the move.
+- At the end of a match: "Noch eine Partie" starts the next match with the
+  same settings. Against bots it starts at once. At a table for several
+  humans it opens a new waiting room with the same bots, and the other
+  players see "Zur neuen Partie". "Andere Einstellungen" (games against bots)
+  leads to the form, and "Zur Lobby" to the tables.
+- At a table of several humans, when a player leaves after the end of the
+  match (to the lobby or to the table of the next match), the other players
+  get a short notice, and the result box shows it.
+- When another player or a bot calls "Miau", a short notice shows the call
+  at the table and hides after 2 seconds.
+- The lobby lists the registered players with a dot for the online status:
+  green for available, orange for in a game, red for offline. Only logged-in
+  players see the list. Guests see how many registered players are online.
+  Every open page of a logged-in player sends a sign of life every 25
+  seconds. After 60 seconds without one, or at once when the page closes or
+  the player logs out, the player is offline. In the profile,
+  "Online-Status" turns the entry off.
 - Lost connection (`ONLINE-03`): at a table with several humans, a player
   whose page is no longer connected to the Mercure hub keeps the seat for 60
   seconds. The others see "Verbindung weg" with the seconds left. A player who
   is not back in time is out, and the others play on. The hub needs the
   directive `subscriptions` (DDEV: run `ddev restart` once; Uberspace: see
   `docs/hosting.md`).
-- Live table: at a table with several humans every move, bot move and
-  timeout reaches the other players at once, without a page reload. A bot
-  moves only once, even when every browser at the table asks for the move.
-- At a table of several humans, when a player leaves after the end of the
-  match (to the lobby or to the table of the next match), the other players
-  get a short notice, and the result box shows it.
-- The lobby lists the registered players with a dot for the online status:
-  green for available, orange for in a game, red for offline. Only logged-in
-  players see the list. Guests see how many registered players are online. Every open page
-  of a logged-in player sends a sign of life every 25 seconds. After 60
-  seconds without one, or at once when the page closes or the player logs
-  out, the player is offline. In the profile, "Online-Status" turns the entry off.
-- When another player or a bot calls "Miau", a short notice shows the call
-  at the table and hides after 2 seconds.
-- At the end of a match: "Noch eine Partie" starts the next match with the
-  same settings. Against bots it starts at once. At a table for several
-  humans it opens a new waiting room with the same bots, and the other
-  players see "Zur neuen Partie". "Andere Einstellungen" (games against bots)
-  leads to the form, and "Zur Lobby" to the tables.
 - `docs/hosting.md`: requirements of the live system, setup on Uberspace with
   the Mercure hub, and the changes for a webspace without long-running
   processes (polling instead of Mercure).

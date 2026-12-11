@@ -16,7 +16,7 @@ with a nickname or with an account. Real-time multiplayer is planned (see
 | [docs/architecture.md](docs/architecture.md) | How the code is organized: rule engine, persistence, web layer, browser code. |
 | [docs/development.md](docs/development.md) | Setup, tests, conventions, how to add a rule or a setting. |
 | [docs/hosting.md](docs/hosting.md) | Requirements of the live system, setup on Uberspace, fallback for a webspace. |
-| [CHANGELOG.md](CHANGELOG.md) | What changed, by version. The current version is 0.2.0. |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, by version. The current version is 0.3.0. |
 | [AGENTS.md](AGENTS.md) | Conventions for coding agents and for writing. |
 
 ## Features
@@ -106,14 +106,15 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
 1. Game against bots in the browser (done, 0.1.0).
 2. Accounts: registration with login, profile with avatar, admin area, and
    guests with a nickname (done, 0.2.0).
-3. Real-time multiplayer with Mercure: lobby, invite link, server-side timer,
-   disconnect detection.
+3. Real-time multiplayer with Mercure: lobby with tables and online status,
+   invite link, live table, time limit checked by the server, grace period
+   after a lost connection (done, 0.3.0).
 4. Later: statistics and more.
 
 Before the game goes online for the public, it needs an Impressum and a
-Datenschutzerklärung (it must also mention the online status in the lobby), German error pages (403, 404, 500), and the
-`trusted_proxies` setting of the server, so that the login log gets the real
-IP address. The live system will run on Uberspace, with a Mercure hub behind
+Datenschutzerklärung (it must also mention the online status in the lobby),
+German error pages (403, 404, 500), and the `trusted_proxies` setting of the
+server, so that the login log gets the real IP address. The live system will run on Uberspace, with a Mercure hub behind
 the path `/.well-known/mercure` of the app.
 [docs/hosting.md](docs/hosting.md) lists the requirements and the setup, and
 how to change to polling on a webspace without long-running processes.
