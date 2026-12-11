@@ -259,7 +259,13 @@ controllers checks it. A request without a valid token gets status 403.
 - The games stay. `Game::removeUser()` gives the seat of the account the name
   `User::DELETED_PLAYER_NAME` ("Gelöschter Spieler"), removes `userId` and
   sets `deleted`. A deleted seat is not a guest seat, so the table shows no
-  "(Gast)". The `GameParticipant` row gets the same name.
+  "(Gast)". The `GameParticipant` row gets the same name. The log of the
+  game keeps names as text, so `removeUser()` replaces the old name there as
+  a whole word: "Annabell" stays when "Anna" goes. A name that is also a word
+  of the log, such as "Dame", is replaced in the card names too.
+- The account leaves every waiting room (`GameTableRepository::findWaitingOf()`,
+  `TableManager::leave()`). Otherwise the seat would take the name into the
+  game. When the account is the host, the table closes.
 - An uploaded image is deleted after the database change.
 - Then `Security::logout()` ends the session and removes the "Angemeldet
   bleiben" cookie.

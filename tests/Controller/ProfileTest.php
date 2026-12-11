@@ -5,8 +5,11 @@ namespace App\Tests\Controller;
 use App\Account\Avatar;
 use App\Entity\Game;
 use App\Entity\GameParticipant;
+use App\Entity\GameTable;
 use App\Entity\LoginEvent;
 use App\Entity\User;
+use App\Table\Request\NewTableRequest;
+use App\Table\TableManager;
 use App\Tests\ResetsDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -333,6 +336,46 @@ final class ProfileTest extends WebTestCase
         self::assertSelectorTextContains('.account-form', 'Bitte bestätige, dass du dein Konto löschen möchtest.');
 
         self::assertNotNull($this->entityManager()->find(User::class, $user->getId()));
+    }
+
+    public function testDeletedAccountLeavesNoNameInTheGameLog(): void
+    {
+        $this->createUser('anna@example.com', 'Anna');
+        $this->login('anna@example.com', self::PASSWORD);
+        $game = $this->createGame();
+        $game->logAction('Anna legt Pik König.', new \DateTimeImmutable());
+        $game->logAction('Annabell zieht eine Karte. Anna sagt „Miau“.', new \DateTimeImmutable());
+        $this->entityManager()->flush();
+
+        $this->deleteAccount(self::PASSWORD, true);
+
+        $this->entityManager()->clear();
+        $game = $this->entityManager()->find(Game::class, $game->getId());
+        $texts = array_column($game->getLog(), 'text');
+        self::assertContains('Gelöschter Spieler legt Pik König.', $texts);
+        self::assertContains('Annabell zieht eine Karte. Gelöschter Spieler sagt „Miau“.', $texts);
+        foreach ($texts as $text) {
+            self::assertDoesNotMatchRegularExpression('/\\bAnna\\b/u', $text);
+        }
+    }
+
+    public function testDeletedAccountLeavesItsWaitingRooms(): void
+    {
+        $anna = $this->createUser('anna@example.com', 'Anna');
+        $ben = $this->createUser('ben@example.com', 'Ben');
+        $tables = self::getContainer()->get(TableManager::class);
+        [$bensTable] = $tables->open(new NewTableRequest(), $ben);
+        $tables->join($bensTable, '', $anna);
+        [$annasTable] = $tables->open(new NewTableRequest(), $anna);
+        $this->login('anna@example.com', self::PASSWORD);
+
+        $this->deleteAccount(self::PASSWORD, true);
+
+        $this->entityManager()->clear();
+        $bensTable = $this->entityManager()->find(GameTable::class, $bensTable->getId());
+        self::assertSame(['Ben'], array_column($bensTable->getSeats(), 'name'));
+        self::assertTrue($bensTable->isWaiting());
+        self::assertTrue($this->entityManager()->find(GameTable::class, $annasTable->getId())->isClosed());
     }
 
     public function testDeletedAccountKeepsItsGames(): void

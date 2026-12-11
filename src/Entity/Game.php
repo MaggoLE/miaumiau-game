@@ -220,10 +220,24 @@ class Game
         }
         foreach ($this->seats as $index => $seat) {
             if ($seat['id'] === $playerId) {
+                $this->removeNameFromLog($seat['name']);
                 $this->seats[$index] = ['id' => $seat['id'], 'name' => User::DELETED_PLAYER_NAME, 'bot' => false, 'userId' => null, 'deleted' => true];
             }
         }
         $this->participant($playerId)?->removeUser();
+    }
+
+    /**
+     * The log keeps names as plain text. The name is replaced as a whole word, so "Annabell" stays when
+     * "Anna" goes. A name that is also a word of the log, such as "Dame", is replaced there too: the
+     * privacy page promises that the name goes.
+     */
+    private function removeNameFromLog(string $name): void
+    {
+        $pattern = '/(?<![\\p{L}\\p{N}_])'.preg_quote($name, '/').'(?![\\p{L}\\p{N}_])/u';
+        foreach ($this->log as $index => $entry) {
+            $this->log[$index]['text'] = preg_replace($pattern, User::DELETED_PLAYER_NAME, $entry['text']) ?? $entry['text'];
+        }
     }
 
     public function getFinishedAt(): ?\DateTimeImmutable

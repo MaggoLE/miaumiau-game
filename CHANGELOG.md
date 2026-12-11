@@ -18,6 +18,12 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 - `docs/hosting.md`: the proxy setting `SYMFONY_TRUSTED_PROXIES` for
   Uberspace, the operator details, and a checklist "Before the launch".
 
+### Changed
+
+- Deleting an account also replaces the name in the log of its games with
+  "Gelöschter Spieler", and removes the account from tables that wait for
+  players. A table of the account closes.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
