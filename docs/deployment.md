@@ -175,7 +175,7 @@ cd "$(ls -d /var/www/virtual/$USER/miaumiau/releases/*/ | sort | tail -n 1)" && 
 ```
 
 The mail address in `MAILER_SENDER` must belong to the SMTP account, or the
-mails land in spam.
+mails land in spam. See [Account mails](#account-mails).
 
 ### 5. Deploy key (on your computer)
 
@@ -253,6 +253,38 @@ is not a file to `index.php`.
 
 Then go through the checklist in
 [hosting.md](hosting.md#before-the-launch).
+
+## Account mails
+
+The app sends the mails for the confirmation of an account and for a new
+password over SMTP. The mailbox belongs at the provider that receives the
+mails of the domain, not necessarily at Uberspace.
+
+1. Find the mail provider of the domain: `dig +short MX <domain>`. For
+   `mh-weblab.de` this is All-Inkl (`w0218807.kasserver.com`). Do not create
+   the mailbox at Uberspace in that case: a mailbox there needs the MX records
+   of the whole domain at Uberspace, and the existing mailboxes at All-Inkl
+   would get no more mail.
+2. Create the mailbox at that provider, for example `miau@<domain>` in the
+   KAS of All-Inkl. Note the login of the mailbox: at All-Inkl this is the
+   address or an ID such as `m07…`.
+3. Build `MAILER_DSN` with the command of step 4 above (login, password,
+   SMTP server, port 587), and set the sender to the same mailbox:
+
+   ```dotenv
+   MAILER_SENDER="Miaumiau <miau@<domain>>"
+   ```
+
+   A sender that is not the mailbox of the login is a common reason for the
+   spam folder. A change to `.env.local` needs no deployment.
+4. Turn on DKIM for the domain at the provider (KAS of All-Inkl: settings of
+   the domain or of the mail). The SPF record of the domain must allow the
+   provider (`include:spf.kasserver.com` at All-Inkl). With
+   `dig +short TXT <selector>._domainkey.<domain>` a wildcard record of the
+   domain can answer, so check DKIM in the KAS, not with `dig`.
+5. Test: register with another address, or ask for a new password. The
+   headers of the mail must show `spf=pass` and `dkim=pass`. A new sender
+   address has no reputation yet: mark the first mails as "not spam".
 
 ## Admin rights
 
@@ -335,6 +367,7 @@ and how it was fixed. The setup above already avoids each of them.
 | Error 500, Apache log: "Request exceeded the limit of 10 internal redirects" | Uberspace 7 maps a domain to its folder with rewrite rules. The rewrite of `.htaccess` to `index.php` got the wrong prefix and looped | `RewriteBase /` in `public/.htaccess` |
 | The deployment stops: "Missing … .env.local" | `shared/` was not in the place that `activate.sh` expects | Create `shared/` before the first deployment |
 | MariaDB 10.11 on the server, the manual says 10.6 | The manual is older than the server | Check with `mariadb --version`. `tests.yml` and `serverVersion` use the version of the server |
+| The mail for the confirmation lands in spam | Likely: the mails came from a mailbox of another domain (`mh-webentwicklung.de`), and DKIM was not checked | See [Account mails](#account-mails) |
 | Paths in the output of GitHub Actions show `***` | The name of the account is the secret `SSH_USER`, and GitHub hides every occurrence of a secret | Nothing to fix |
 
 Rules that follow from it:

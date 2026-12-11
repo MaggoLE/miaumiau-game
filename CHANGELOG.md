@@ -22,7 +22,8 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   built release with `rsync` and switches to it in one step
   (`deploy/activate.sh`). `docs/deployment.md` describes the setup of the
   server, the secrets and a rollback, how to find the cause of an error 500
-  on the live system, and the pitfalls of the first deployment.
+  on the live system, the pitfalls of the first deployment, and how to set up
+  the mailbox for the account mails.
 - GitHub Actions runs all checks on every push to `main`, with MariaDB 10.11,
   the version of the server (`.github/workflows/tests.yml`).
 - `public/.htaccess` for Apache on Uberspace 7.
