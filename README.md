@@ -25,6 +25,8 @@ with a nickname or with an account. Real-time multiplayer is planned (see
   list it as public, join as a guest or with an account, fill free seats with
   bots, start. The lobby, the waiting room and the game table update live
   over Mercure.
+- A player who loses the connection at a table with several humans has 60
+  seconds to come back, then the player is out and the others play on.
 - The lobby lists the registered players with their online status: green
   for available, orange for in a game, red for offline. Guests see only how
   many players are online. A player can turn

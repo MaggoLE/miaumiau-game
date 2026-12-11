@@ -103,6 +103,8 @@ The `Game` entity stores one match:
   `sessionStorage`. On the first visit of a game, older calls are not shown.
 - `roundStartedAt`, `roundEndedAt`, `roundActions`: time and action count of
   the current round.
+- `absences`: seats of humans without a connection, with the time when the
+  missing connection was found (`ONLINE-03`). Null when all are connected.
 - `departures`: the players who left a table of several humans after the end
   of the match, with `to` (`lobby` or `next` for the table of the next match)
   and an ID. Null in games without departures.
@@ -375,6 +377,30 @@ players see the names. Guests see how many listed players are online. A player t
 - When the status of a listed player changes, the lobby gets a refresh. The
   lobby also loads again every 25 seconds while it is visible
   (`periodic_refresh_controller.js`), because a timeout sends no update.
+
+### Lost connection (`ONLINE-03`)
+
+At a table with two or more humans, `table_controller.js` sends
+`POST /spiel/<id>/verbindung` (`game_connections`) every 10 seconds, from
+every browser at the table. The server answers at most once in 5 seconds per
+game (`cache.app`), so six browsers do not mean six checks.
+
+- `ConnectionProbe` tells the connected seats. `MercureConnectionProbe` asks
+  the subscription API of the hub: `GET /.well-known/mercure/subscriptions/exact/<seat topic>`
+  with a token that may only read `/.well-known/mercure/subscriptions/*`. A
+  seat is connected while a page subscribes to its seat topic. A hidden tab
+  keeps the subscription, a closed tab or a lost network ends it. When the hub
+  does not answer, nothing changes. In tests, `StubConnectionProbe` replaces
+  the probe.
+- `GameManager::checkConnections()` records the time when a seat lost the
+  connection. The seat shows "Verbindung weg" with the seconds left. A seat
+  that is connected again starts with a full grace period next time. After
+  `MatchSettings::RECONNECT_GRACE_PERIOD` (60) seconds the player is out: the
+  log says so, the cards go into the draw pile, and the others play on. While
+  the player is away, the time limit of the turns applies as usual
+  (`ONLINE-02`).
+- Only while a round runs: between two rounds nobody waits for the player.
+  A game against bots is never checked.
 
 ## Real-time updates (Mercure)
 

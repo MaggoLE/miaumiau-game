@@ -207,6 +207,10 @@ img.avatar { object-fit: cover; background: #dfe5e8; }
 .play-again form { margin: 0; }
 .departures { list-style: none; margin: .4rem 0; padding: 0; color: var(--muted); }
 
+/* A seat without connection (ONLINE-03) */
+
+.seat-offline { margin-top: .3rem; padding: .15rem .5rem; border-radius: 999px; background: #d23b3b; color: #fff; font-size: .8rem; font-weight: 600; width: fit-content; }
+
 /* Short notices at the table */
 
 .toasts { position: fixed; top: 4.5rem; left: 50%; transform: translateX(-50%); z-index: 50; display: grid; gap: .5rem; pointer-events: none; }

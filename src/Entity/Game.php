@@ -83,6 +83,15 @@ class Game
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $departures = null;
 
+    /**
+     * Seats of humans without a connection, with the time when the connection was found missing
+     * (ONLINE-03). Null when every seat is connected, and in games from before.
+     *
+     * @var array<string, string>|null player ID => ATOM time
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $absences = null;
+
     /** Number of log entries in the current round */
     #[ORM\Column(type: Types::INTEGER)]
     private int $roundActions = 0;
@@ -374,6 +383,22 @@ class Game
     public function getVersion(): int
     {
         return $this->version;
+    }
+
+    /**
+     * @return array<string, \DateTimeImmutable> player ID => since when the seat has no connection
+     */
+    public function getAbsences(): array
+    {
+        return array_map(static fn (string $since): \DateTimeImmutable => new \DateTimeImmutable($since), $this->absences ?? []);
+    }
+
+    /**
+     * @param array<string, \DateTimeImmutable> $absences
+     */
+    public function setAbsences(array $absences): void
+    {
+        $this->absences = [] === $absences ? null : array_map(static fn (\DateTimeImmutable $since): string => $since->format(\DATE_ATOM), $absences);
     }
 
     /**

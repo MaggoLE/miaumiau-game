@@ -16,6 +16,7 @@ update this document.
 | PHP 8.4 or later, extensions `gd`, `intl`, `pdo_mysql` | Symfony 8.2, avatar images, translations, database | 8.3, 8.4 (default) and 8.5 |
 | MariaDB or MySQL | Games, accounts, login log | MariaDB. **Check** the version with `mariadb --version` |
 | A long-running process | The Mercure hub keeps the connections of the browsers open | Uberspace 8: systemd user services. Uberspace 7: supervisord |
+| The subscription API of the hub (directive `subscriptions`) | The app asks the hub which players are connected (`ONLINE-03`) | Part of the hub, see below |
 | A path of the app forwarded to the hub | The browser reaches the hub at `/.well-known/mercure` on the address of the app | Web backends (`uberspace web backend set`). **Check** the command on Uberspace 8 |
 | SSH | Composer, migrations, `app:user:role` | Yes |
 | Cron | `app:login-log:prune` once a day | Yes |
@@ -94,7 +95,8 @@ The hub is the binary of the [Mercure releases](https://github.com/dunglas/mercu
    - `MERCURE_EXTRA_DIRECTIVES`: `resource_identifier
      https://<domain>/.well-known/mercure`, the same as `MERCURE_JWT_AUDIENCE`.
      No `cookie_name`: in production both sides use
-     `__Secure-mercure_access_token`.
+     `__Secure-mercure_access_token`. On a second line `subscriptions`: the
+     app asks the hub which players are connected (`ONLINE-03`).
 2. Run the hub as a service that restarts by itself: a systemd user service on
    Uberspace 8, a file in `~/etc/services.d/` on Uberspace 7.
 3. Forward the path to the hub:
@@ -114,7 +116,9 @@ The hub is the binary of the [Mercure releases](https://github.com/dunglas/mercu
    ```
 
 5. Test: open a table in the browser. The network tab must show a request to
-   `/.well-known/mercure` with status 200 that stays open.
+   `/.well-known/mercure` with status 200 that stays open. Then start a game
+   with two humans and close the tab of one player: the other player sees
+   "Verbindung weg" at that seat after at most 10 seconds.
 
 The hub is licensed under the AGPL. Running it unchanged is allowed. Changes
 to the hub itself would have to be published.
@@ -150,6 +154,11 @@ Clocks do not depend on the hosting: the time limit, bot moves and the grace
 period of `ONLINE-03` are started by the browsers at the table, and the server
 checks every deadline itself. A worker process is not needed on either
 system.
+
+5. **Connections (`ONLINE-03`).** Without a hub the app cannot ask which
+   players are connected. Replace `MercureConnectionProbe` with a probe that
+   counts a seat as connected when its browser polled in the last 20 seconds.
+   The polling file of step 1 writes the time per seat into `var/`.
 
 Shared hosting limits the PHP processes and the CPU time of an account. Ask
 the provider for the limits of the tariff before the move.

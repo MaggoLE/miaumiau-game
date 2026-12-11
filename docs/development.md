@@ -29,6 +29,9 @@ ddev exec php bin/console debug:router
   The notice goes to the newest game. `--game=<id>` chooses another game,
   `--seat=<player id>` sends the notice only to one seat. The hub log shows
   subscribers and rejected tokens: `docker logs ddev-miaumiau-game-mercure`.
+  The hub has the directive `subscriptions`: the app asks it which players
+  are connected (`ONLINE-03`). After a change of the hub settings, run
+  `ddev restart`.
 
 After a schema change, migrate both databases:
 

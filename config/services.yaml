@@ -32,6 +32,9 @@ when@test:
     parameters:
         app.avatar_dir: '%kernel.project_dir%/var/test/avatars'
     services:
+        # Tells the connected seats instead of asking the hub (ONLINE-03).
+        App\Tests\Stub\StubConnectionProbe: ~
+        App\Table\ConnectionProbe: '@App\Tests\Stub\StubConnectionProbe'
         # Records the Mercure updates instead of sending them to a hub.
         App\Tests\Stub\RecordingHub:
             decorates: mercure.hub.default

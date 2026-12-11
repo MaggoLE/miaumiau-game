@@ -10,7 +10,7 @@ import { Controller } from '@hotwired/stimulus';
  * single timer still runs about on time. When the tab is visible again, an overdue step is asked for at once.
  */
 export default class extends Controller {
-    static targets = ['advance', 'timerBar', 'timerText', 'roundClock'];
+    static targets = ['advance', 'timerBar', 'timerText', 'roundClock', 'grace'];
     static values = {
         botTurn: Boolean,
         deadline: Number,
@@ -18,7 +18,11 @@ export default class extends Controller {
         serverNow: Number,
         timeLimit: Number,
         roundStarted: Number,
+        connectionsUrl: String,
     };
+
+    // ONLINE-03: how often a browser asks the server to check the connections at the table
+    static CONNECTION_CHECK_MS = 10000;
 
     // Games from before the server set the time of the bot move
     static BOT_DELAY_MIN_MS = 3000;
@@ -44,6 +48,13 @@ export default class extends Controller {
             };
             document.addEventListener('visibilitychange', this.onVisible);
         }
+        if (this.connectionsUrlValue) {
+            this.connectionTimer = setInterval(() => this.checkConnections(), this.constructor.CONNECTION_CHECK_MS);
+        }
+        if (this.hasGraceTarget) {
+            this.connectedAt = Date.now();
+            this.graceInterval = setInterval(() => this.showGrace(), 1000);
+        }
         if (!this.botTurnValue && this.deadlineValue > 0) {
             this.tick();
             this.interval = setInterval(() => this.tick(), 100);
@@ -54,6 +65,8 @@ export default class extends Controller {
         clearTimeout(this.timeout);
         clearInterval(this.interval);
         clearInterval(this.clockInterval);
+        clearInterval(this.connectionTimer);
+        clearInterval(this.graceInterval);
         if (this.onVisible) {
             document.removeEventListener('visibilitychange', this.onVisible);
         }
@@ -100,6 +113,21 @@ export default class extends Controller {
         if (left === 0) {
             clearInterval(this.interval);
         }
+    }
+
+    // The server asks the hub which players are connected. A change reaches every browser as a refresh.
+    checkConnections() {
+        const data = new FormData();
+        data.append('_token', this.advanceTarget.querySelector('[name=_token]').value);
+        fetch(this.connectionsUrlValue, { method: 'POST', body: data }).catch(() => {});
+    }
+
+    // Counts down the grace period of a player without connection
+    showGrace() {
+        const passed = Math.floor((Date.now() - this.connectedAt) / 1000);
+        this.graceTargets.forEach((target) => {
+            target.textContent = Math.max(0, Number(target.dataset.seconds) - passed);
+        });
     }
 
     advance() {

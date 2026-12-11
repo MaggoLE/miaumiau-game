@@ -8,6 +8,7 @@ use App\Game\Card\Card;
 use App\Game\Card\Rank;
 use App\Game\Card\Suit;
 use App\Game\GameMatch\MatchMode;
+use App\Game\GameMatch\MatchSettings;
 use App\Game\Round\Direction;
 use App\Repository\UserRepository;
 use Psr\Clock\ClockInterface;
@@ -40,6 +41,8 @@ final readonly class TableView
         $myTurn = !$round->isFinished() && $round->currentPlayerId() === $viewerId;
 
         $avatars = $this->seatAvatars($game);
+        $absences = $game->getAbsences();
+        $now = $this->clock->now();
         $seats = [];
         foreach ($state->players as $player) {
             $seats[] = [
@@ -54,6 +57,10 @@ final readonly class TableView
                 'active' => $player->active,
                 'total' => $match->totals()[$player->id] ?? 0,
                 'skips' => $state->skips[$player->id] ?? 0,
+                // ONLINE-03: seconds left of the grace period of a seat without connection
+                'graceLeft' => isset($absences[$player->id]) && $player->active
+                    ? max(0, MatchSettings::RECONNECT_GRACE_PERIOD - ($now->getTimestamp() - $absences[$player->id]->getTimestamp()))
+                    : null,
                 // When the round is over, everyone shows their cards.
                 'revealed' => $round->isFinished() ? $this->sortedCards($player->hand) : null,
             ];
@@ -71,7 +78,9 @@ final readonly class TableView
             'deadline' => $game->getTurnDeadline()?->format('Uv'),
             'botMoveAt' => $game->getBotMoveAt()?->format('Uv'),
             // The browser compares its clock with this time, so that a wrong clock does not move the deadlines.
-            'serverNow' => $this->clock->now()->format('Uv'),
+            'serverNow' => $now->format('Uv'),
+            // ONLINE-03: the browsers ask the server to check the connections, at tables with several humans
+            'checksConnections' => !$match->isOver() && MatchSettings::eliminatesOnLostConnection($game->humanCount()),
             'timeLimit' => $match->settings->turnTimeLimit,
             'top' => $this->card($state->topCard()),
             'drawPile' => \count($state->drawPile),

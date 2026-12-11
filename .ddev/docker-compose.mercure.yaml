@@ -19,6 +19,8 @@ services:
       # One audience for every address of the app (ddev.site and 127.0.0.1), the same as MERCURE_JWT_AUDIENCE
       # In debug mode the bundle names the cookie mercure_access_token: browsers drop the
       # __Secure- prefix of production over plain HTTP.
+      # subscriptions: the app asks the hub which seats are connected (ONLINE-03).
       MERCURE_EXTRA_DIRECTIVES: |
         resource_identifier https://localhost/.well-known/mercure
         cookie_name mercure_access_token
+        subscriptions

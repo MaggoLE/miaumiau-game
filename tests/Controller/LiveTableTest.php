@@ -8,17 +8,21 @@ use App\Game\Card\Card;
 use App\Table\TableTopics;
 use App\Tests\ResetsDatabase;
 use App\Tests\Stub\RecordingHub;
+use App\Tests\Stub\StubConnectionProbe;
+use PHPUnit\Framework\Attributes\TestDox;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\CookieJar;
 use Symfony\Component\BrowserKit\History;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
  * A game of several humans: every move reaches the other browsers at the table.
  */
 final class LiveTableTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use ResetsDatabase;
 
     private KernelBrowser $anna;
@@ -29,6 +33,85 @@ final class LiveTableTest extends WebTestCase
         $this->anna = self::createClient();
         self::resetDatabase();
         $this->ben = new KernelBrowser($this->anna->getKernel(), [], new History(), new CookieJar());
+        StubConnectionProbe::connect(null);
+    }
+
+    protected function tearDown(): void
+    {
+        StubConnectionProbe::connect(null);
+        parent::tearDown();
+    }
+
+    #[TestDox('ONLINE-03: a player without connection keeps the seat for 60 seconds, then the player is out')]
+    public function testAPlayerWithoutConnectionIsOutAfterTheGracePeriod(): void
+    {
+        self::mockTime();
+        $game = $this->startGame(bots: 1);
+        [$anna, $ben] = array_column($game->getSeats(), 'id');
+        StubConnectionProbe::connect([$anna]);
+        RecordingHub::reset();
+
+        $this->checkConnections($this->anna, $game);
+        self::assertSame([TableTopics::table($game)], RecordingHub::topics(), 'Anna sees that Ben has no connection.');
+        self::use($this->anna)->request('GET', '/spiel/'.$game->getId());
+        self::assertSelectorTextContains('.seat-offline', 'Verbindung weg · noch 60 s');
+
+        self::mockTime('+59 seconds');
+        $this->checkConnections($this->anna, $game);
+        self::assertTrue($this->isActive($game, $ben));
+
+        self::mockTime('+1 second');
+        $this->checkConnections($this->anna, $game);
+        self::assertFalse($this->isActive($game, $ben));
+        self::assertFalse($this->reload($game)->getMatch()->isOver(), 'Anna and the bot play on.');
+        self::assertSame([], $this->reload($game)->getAbsences());
+        self::use($this->anna)->request('GET', '/spiel/'.$game->getId());
+        self::assertSelectorTextContains('.log', 'Ben ist seit 60 Sekunden nicht verbunden und scheidet aus.');
+        self::assertSelectorNotExists('.seat-offline');
+    }
+
+    #[TestDox('ONLINE-03: a player who comes back within the grace period plays on')]
+    public function testAPlayerWhoComesBackPlaysOn(): void
+    {
+        self::mockTime();
+        $game = $this->startGame(bots: 0);
+        [$anna, $ben] = array_column($game->getSeats(), 'id');
+        StubConnectionProbe::connect([$anna]);
+        $this->checkConnections($this->anna, $game);
+        self::assertArrayHasKey($ben, $this->reload($game)->getAbsences());
+
+        self::mockTime('+30 seconds');
+        StubConnectionProbe::connect([$anna, $ben]);
+        $this->checkConnections($this->ben, $game);
+        self::assertSame([], $this->reload($game)->getAbsences());
+
+        self::mockTime('+60 seconds');
+        StubConnectionProbe::connect([$anna]);
+        $this->checkConnections($this->anna, $game);
+        self::assertTrue($this->isActive($game, $ben), 'The grace period starts again.');
+    }
+
+    public function testAGameAgainstBotsChecksNoConnections(): void
+    {
+        $crawler = self::use($this->anna)->request('GET', '/');
+        $this->anna->submit($crawler->selectButton('Spiel starten')->form(), ['nickname' => 'Anna']);
+        $crawler = $this->anna->followRedirect();
+
+        self::assertSame('', $crawler->filter('[data-controller=table]')->attr('data-table-connections-url-value'));
+    }
+
+    private function checkConnections(KernelBrowser $browser, Game $game): void
+    {
+        // The server checks once in a few seconds; the test moves the clock, not the cache.
+        self::getContainer()->get('cache.app')->clear();
+        $token = $this->formToken($browser, $game);
+        self::use($browser)->request('POST', '/spiel/'.$game->getId().'/verbindung', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    private function isActive(Game $game, string $playerId): bool
+    {
+        return !\in_array($playerId, $this->reload($game)->getMatch()->eliminatedPlayers(), true);
     }
 
     public function testAMoveIsSentToTheOtherPlayers(): void

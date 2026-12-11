@@ -8,7 +8,8 @@
      data-table-bot-move-at-value="{{ t.botMoveAt ?? 0 }}"
      data-table-server-now-value="{{ t.serverNow }}"
      data-table-time-limit-value="{{ t.timeLimit ?? 0 }}"
-     data-table-round-started-value="{{ t.roundClock and t.roundClock.running ? t.roundClock.startedAt : 0 }}">
+     data-table-round-started-value="{{ t.roundClock and t.roundClock.running ? t.roundClock.startedAt : 0 }}"
+     data-table-connections-url-value="{{ t.checksConnections ? path('game_connections', {id: t.gameId}) }}">
 
     <div data-controller="toasts" data-toasts-game-value="{{ t.gameId }}" data-toasts-notices-value="{{ t.notices|json_encode }}" hidden></div>
 
@@ -39,6 +40,11 @@
                     {% if seat.skips > 0 %} · setzt {{ seat.skips }}× aus{% endif %}
                     {% if not seat.active %} · ausgeschieden{% endif %}
                 </div>
+                {% if seat.graceLeft is not null %}
+                    <div class="seat-offline" title="Kommt {{ seat.name }} nicht zurück, scheidet {{ seat.name }} aus (Regel ONLINE-03).">
+                        Verbindung weg · noch <span data-table-target="grace" data-seconds="{{ seat.graceLeft }}">{{ seat.graceLeft }}</span> s
+                    </div>
+                {% endif %}
             </div>
         {% endfor %}
     </section>

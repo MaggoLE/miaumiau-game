@@ -10,16 +10,18 @@ use App\Game\Round\Call;
 use App\Game\Round\IllegalMove;
 use App\Game\Round\Play;
 use App\Repository\GameTableRepository;
+use App\Table\ConnectionProbe;
 use App\Table\GameManager;
-use Doctrine\ORM\EntityManagerInterface;
-use Psr\Clock\ClockInterface;
 use App\Table\LiveUpdates;
 use App\Table\TableManager;
 use App\Table\TableRefused;
 use App\Table\TableTopics;
 use App\Table\TableView;
 use App\Table\TimeIsUp;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +35,9 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 #[IsCsrfTokenValid('table', methods: ['POST'])]
 final class GameController extends AbstractController
 {
+    /** The browsers ask every 10 seconds; the server asks the hub at most once in this time. */
+    private const int CONNECTION_CHECK_SECONDS = 5;
+
     public function __construct(
         private readonly GameManager $manager,
         private readonly GameTableRepository $tables,
@@ -129,6 +134,33 @@ final class GameController extends AbstractController
             return;
         }
         $this->live->gameChanged($game, $request->headers->get('X-Turbo-Request-Id'));
+    }
+
+    /**
+     * Called by every browser at a table with several humans, every few seconds: ONLINE-03.
+     */
+    #[Route('/verbindung', name: 'game_connections', methods: ['POST'])]
+    public function connections(#[MapEntity] Game $game, Request $request, ConnectionProbe $probe, CacheItemPoolInterface $cache): Response
+    {
+        $this->playerId($game, $request);
+
+        // One check per game in a few seconds is enough, however many browsers ask.
+        $recent = $cache->getItem('connections-'.$game->getId());
+        if ($game->humanCount() < 2 || $game->getMatch()->isOver() || $recent->isHit()) {
+            return new Response(status: Response::HTTP_NO_CONTENT);
+        }
+        $cache->save($recent->set(true)->expiresAfter(self::CONNECTION_CHECK_SECONDS));
+
+        $connected = $probe->connectedSeats($game);
+        try {
+            if (null !== $connected && $this->manager->checkConnections($game, $connected)) {
+                $this->live->gameChanged($game);
+            }
+        } catch (OptimisticLockException) {
+            // A move changed the game at the same time. The next check catches up.
+        }
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
     #[Route('/legen', name: 'game_play', methods: ['POST'])]

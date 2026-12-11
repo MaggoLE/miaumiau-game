@@ -152,6 +152,55 @@ final readonly class GameManager
         return true;
     }
 
+    /**
+     * ONLINE-03: a human without a connection keeps the seat for the grace period, then the player is out.
+     * Only at tables with several humans, while a round runs.
+     *
+     * @param list<string> $connected the seats with a connection
+     *
+     * @return bool whether something changed that the players should see
+     */
+    public function checkConnections(Game $game, array $connected): bool
+    {
+        $match = $game->getMatch();
+        // Between two rounds the round result is complete, and nobody waits for the absent player.
+        if (null === $this->runningRound($game) || !MatchSettings::eliminatesOnLostConnection($game->humanCount())) {
+            return false;
+        }
+
+        $now = $this->clock->now();
+        $before = $game->getAbsences();
+        $absences = [];
+        $leaving = [];
+        foreach ($game->getSeats() as $seat) {
+            $id = $seat['id'];
+            if ($seat['bot'] || \in_array($id, $connected, true) || \in_array($id, $match->eliminatedPlayers(), true)) {
+                continue;
+            }
+            $since = $before[$id] ?? $now;
+            if ($now >= $since->modify(\sprintf('+%d seconds', MatchSettings::RECONNECT_GRACE_PERIOD))) {
+                $leaving[] = $id;
+            } else {
+                $absences[$id] = $since;
+            }
+        }
+
+        foreach ($leaving as $id) {
+            $game->logAction(\sprintf('%s ist seit %d Sekunden nicht verbunden und scheidet aus.', $game->seatName($id), MatchSettings::RECONNECT_GRACE_PERIOD), $now);
+            $match->eliminate($id);
+        }
+        $game->setAbsences($absences);
+        if ([] !== $leaving) {
+            $this->finishMove($game);
+        }
+        $changed = [] !== $leaving || array_keys($absences) !== array_keys($before);
+        if ($changed) {
+            $this->entityManager->flush();
+        }
+
+        return $changed;
+    }
+
     public function startNextRound(Game $game): void
     {
         $match = $game->getMatch();

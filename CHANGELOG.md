@@ -21,6 +21,12 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   `/tisch/<token>` players join as guests or with their account. The host adds
   bots, removes seats, starts the game or closes the table. The lobby and the
   waiting room update live. The home page links to the tables.
+- Lost connection (`ONLINE-03`): at a table with several humans, a player
+  whose page is no longer connected to the Mercure hub keeps the seat for 60
+  seconds. The others see "Verbindung weg" with the seconds left. A player who
+  is not back in time is out, and the others play on. The hub needs the
+  directive `subscriptions` (DDEV: run `ddev restart` once; Uberspace: see
+  `docs/hosting.md`).
 - Live table: at a table with several humans every move, bot move and
   timeout reaches the other players at once, without a page reload. A bot
   moves only once, even when every browser at the table asks for the move.
