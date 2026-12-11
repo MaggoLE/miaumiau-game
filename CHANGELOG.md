@@ -8,6 +8,19 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ## [Unreleased]
 
+### Added
+
+- Real-time updates with Mercure (`symfony/mercure-bundle`). DDEV runs the hub
+  as the service `mercure`, and nginx forwards `/.well-known/mercure` to it.
+  After the update, run `ddev restart` once. The table subscribes to its
+  topics, and a cookie allows only the table and the own seat. The command
+  `app:dev:publish` (dev only) shows a test notice at the newest table.
+- DDEV runs PHP 8.5 instead of 8.6, the highest version on Uberspace. Run
+  `ddev restart` once.
+- `docs/hosting.md`: requirements of the live system, setup on Uberspace with
+  the Mercure hub, and the changes for a webspace without long-running
+  processes (polling instead of Mercure).
+
 ### Changed
 
 - Rules `ONLINE-01` and `ONLINE-03` for tables with two or more humans: the

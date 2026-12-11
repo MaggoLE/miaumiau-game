@@ -15,6 +15,7 @@ with a nickname or with an account. Real-time multiplayer is planned (see
 | [Game-Rules.md](Game-Rules.md) | The rule book (German). Every rule has an ID such as `JACK-04`. Code and tests refer to these IDs. |
 | [docs/architecture.md](docs/architecture.md) | How the code is organized: rule engine, persistence, web layer, browser code. |
 | [docs/development.md](docs/development.md) | Setup, tests, conventions, how to add a rule or a setting. |
+| [docs/hosting.md](docs/hosting.md) | Requirements of the live system, setup on Uberspace, fallback for a webspace. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, by version. The current version is 0.2.0. |
 | [AGENTS.md](AGENTS.md) | Conventions for coding agents and for writing. |
 
@@ -48,7 +49,7 @@ with a nickname or with an account. Real-time multiplayer is planned (see
 
 ## Stack
 
-- PHP 8.6, Symfony 8.2, Doctrine ORM 3 with MariaDB 11.8
+- PHP 8.5, Symfony 8.2, Doctrine ORM 3 with MariaDB 11.8
 - Twig, AssetMapper, Stimulus and Turbo (no Node build step)
 - PHPUnit 13
 - Local environment: [DDEV](https://ddev.com/)
@@ -100,4 +101,7 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
 Before the game goes online for the public, it needs an Impressum and a
 Datenschutzerklärung, German error pages (403, 404, 500), and the
 `trusted_proxies` setting of the server, so that the login log gets the real
-IP address.
+IP address. The live system will run on Uberspace, with a Mercure hub behind
+the path `/.well-known/mercure` of the app.
+[docs/hosting.md](docs/hosting.md) lists the requirements and the setup, and
+how to change to polling on a webspace without long-running processes.

@@ -285,6 +285,29 @@ The session holds the player ID per game (`players`). A request for a game
 that is not in the session gets status 403. The session also remembers the
 nickname, the bot count and the bot names for the next new game.
 
+## Real-time updates (Mercure)
+
+The server sends updates to the browsers at a table over a Mercure hub
+(`symfony/mercure-bundle`). The browser receives them as Turbo Streams.
+
+- `TableTopics` names the topics of a table: one topic for the whole table
+  (`urn:miaumiau:game:<id>`) and one topic per seat
+  (`urn:miaumiau:game:<id>:seat:<player id>`). A seat topic will carry the
+  hand of one player.
+- Every update is private. `game/show.html.twig` calls
+  `turbo_stream_from(topics, private: true)`. This sets the cookie
+  `mercure_access_token` (`__Secure-mercure_access_token` in production) for
+  the path `/.well-known/mercure`. The cookie allows only the table topic and
+  the seat of the viewer. `RealTimeTest` checks this.
+- The browser reaches the hub at `/.well-known/mercure` on the address of the
+  app. The web server forwards this path to the hub. Because the hub has the
+  same address as the app, the cookie needs no domain and no CORS.
+- The app publishes to `MERCURE_URL`, inside DDEV `http://mercure`. The tokens
+  carry `iss` (`MERCURE_JWT_ISSUER`) and `aud` (`MERCURE_JWT_AUDIENCE`). The
+  hub trusts this issuer and uses this audience as `resource_identifier`, so
+  every address of the app (ddev.site, 127.0.0.1) gives the same audience.
+- Notices from the server go into `#live-notices` above the table.
+
 ## Browser (`templates/`, `assets/`)
 
 - `rules/index.html.twig` (`/spielregeln`, `RulesController`) explains the

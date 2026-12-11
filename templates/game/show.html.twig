@@ -3,6 +3,9 @@
 {% block title %}Miaumiau: Spieltisch{% endblock %}
 
 {% block body %}
+    {# Real-time updates of the table (Mercure). The cookie that this sets allows only these topics. #}
+    {{ turbo_stream_from(topics, private: true) }}
+    <div id="live-notices" class="live-notices" aria-live="polite"></div>
     <turbo-frame id="table">
         {{ include('game/_table.html.twig') }}
     </turbo-frame>

@@ -18,7 +18,9 @@ terminal without Claude too.
 | `scripts/mail-link.sh [recipient]` | Subject, recipient and first link of the newest mail in Mailpit. |
 
 `test-user.sh` calls `app:dev:test-user`, which exists only in the dev
-environment.
+environment. `ddev exec php bin/console app:dev:publish "text" [--game=<id>]
+[--seat=<player id>]` checks the Mercure connection: the notice appears above
+the table in every browser that has the table open.
 
 ## Finish a change
 
@@ -83,12 +85,19 @@ environment.
   `assertAnySelectorTextContains`.
 - `symfony/expression-language` is not installed: use `Assert\Callback`
   instead of the `Expression` constraint.
-- Xdebug is not available for PHP 8.6 in DDEV, so there is no coverage report.
+- The PHP version of DDEV must not be higher than on Uberspace (8.5 at
+  most), see `docs/hosting.md`. Xdebug works with PHP 8.5: `ddev xdebug on`
+  for a coverage report, `ddev xdebug off` afterwards.
 - Symfony 8.2 runs the user checker on the session user on every request
   (`RefreshedUserCheckerListener`). A disabled account is logged out without
   an own listener.
 - A role change or a change of the login name ends the other sessions of the
   user.
 - A property added to a class of `src/Game/` is uninitialized in stored games.
+- After `ddev restart` the app port changes and guest sessions are gone:
+  start a new game.
+- Mercure 1.x: tokens need `iss` and `aud`. A 401 from the hub with a valid
+  token usually means a wrong cookie name or audience. `docker logs
+  ddev-miaumiau-game-mercure` shows the subscribers.
 - `ddev exec` joins its arguments into one shell command. Put longer PHP code
   in a file instead of `php -r '...'`.

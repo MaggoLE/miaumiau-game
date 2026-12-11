@@ -1,0 +1,24 @@
+# Mercure hub for real-time updates. The web container forwards /.well-known/mercure to it
+# (.ddev/nginx/mercure.conf), so the browser reaches the hub at the address of the app.
+services:
+  mercure:
+    container_name: ddev-${DDEV_SITENAME}-mercure
+    image: dunglas/mercure:v1
+    restart: "no"
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    expose:
+      - "80"
+    environment:
+      SERVER_NAME: ":80"
+      # Development keys, the same as MERCURE_JWT_SECRET and MERCURE_JWT_ISSUER in .env
+      MERCURE_PUBLISHER_JWT_KEY: "!ChangeThisMercureHubJWTSecretKey!"
+      MERCURE_SUBSCRIBER_JWT_KEY: "!ChangeThisMercureHubJWTSecretKey!"
+      MERCURE_TRUSTED_ISSUERS: "https://localhost"
+      # One audience for every address of the app (ddev.site and 127.0.0.1), the same as MERCURE_JWT_AUDIENCE
+      # In debug mode the bundle names the cookie mercure_access_token: browsers drop the
+      # __Secure- prefix of production over plain HTTP.
+      MERCURE_EXTRA_DIRECTIVES: |
+        resource_identifier https://localhost/.well-known/mercure
+        cookie_name mercure_access_token

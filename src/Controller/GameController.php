@@ -10,6 +10,7 @@ use App\Game\Round\Call;
 use App\Game\Round\IllegalMove;
 use App\Game\Round\Play;
 use App\Table\GameManager;
+use App\Table\TableTopics;
 use App\Table\TableView;
 use App\Table\TimeIsUp;
 use Doctrine\ORM\OptimisticLockException;
@@ -34,8 +35,11 @@ final class GameController extends AbstractController
     #[Route('', name: 'game_show', methods: ['GET'])]
     public function show(#[MapEntity] Game $game, Request $request, TableView $view): Response
     {
+        $playerId = $this->playerId($game, $request);
+
         return $this->render('game/show.html.twig', [
-            'table' => $view->build($game, $this->playerId($game, $request)),
+            'table' => $view->build($game, $playerId),
+            'topics' => TableTopics::forViewer($game, $playerId),
         ]);
     }
 

@@ -2,7 +2,9 @@
 
 ## Environment
 
-The project runs in DDEV: PHP 8.6, nginx, MariaDB 11.8. Run console commands
+The project runs in DDEV: PHP 8.5, nginx, MariaDB 11.8. PHP 8.5 is the
+highest version of the live system (Uberspace, see [hosting.md](hosting.md)):
+do not raise it in `.ddev/config.yaml` before the live system offers it. Run console commands
 inside the container with `ddev exec`:
 
 ```bash
@@ -14,6 +16,19 @@ ddev exec php bin/console debug:router
 - Local secrets go in `.env.local`, which git ignores.
 - The test environment uses the database `db_test`. The `post-start` hook in
   `.ddev/config.yaml` creates it.
+- The Mercure hub runs in the DDEV service `mercure`
+  (`.ddev/docker-compose.mercure.yaml`, image `dunglas/mercure:v1`). nginx
+  forwards `/.well-known/mercure` to it (`.ddev/nginx/mercure.conf`). The
+  development keys in that file are the same as in `.env`. Show a test notice
+  at a table, in every browser that has the table open:
+
+  ```bash
+  ddev exec php bin/console app:dev:publish "Hallo"
+  ```
+
+  The notice goes to the newest game. `--game=<id>` chooses another game,
+  `--seat=<player id>` sends the notice only to one seat. The hub log shows
+  subscribers and rejected tokens: `docker logs ddev-miaumiau-game-mercure`.
 
 After a schema change, migrate both databases:
 
