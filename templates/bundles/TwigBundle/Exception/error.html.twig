@@ -1,0 +1,35 @@
+{#
+    The error page in production (APP_DEBUG=0), for every status code. It does not extend base.html.twig:
+    the base layout reads the logged-in player from the database, and the database may be the cause of the error.
+    Preview in dev: /_error/403, /_error/404, /_error/500
+#}
+{% set texts = {
+    403: ['Kein Zutritt', 'Diese Seite ist nicht für dich freigegeben. Vielleicht musst du dich mit einem anderen Konto anmelden.'],
+    404: ['Seite nicht gefunden', 'Diese Seite gibt es nicht, oder nicht mehr. Ein Tisch verschwindet zum Beispiel, wenn er geschlossen wird.'],
+    500: ['Da ist etwas schiefgegangen', 'Der Fehler liegt bei uns, nicht bei dir. Versuch es in ein paar Minuten noch einmal.'],
+} %}
+{% set text = texts[status_code] ?? (status_code >= 500 ? texts[500] : ['Das hat nicht geklappt', 'Die Anfrage konnte nicht bearbeitet werden.']) %}
+<!DOCTYPE html>
+<html lang="de">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <title>{{ text[0] }} · Miaumiau</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.1em%22 font-size=%2296%22>🐱</text></svg>">
+        {{ importmap('app') }}
+    </head>
+    <body>
+        <header class="site-header">
+            <a href="{{ path('home') }}" class="logo" data-turbo-frame="_top">Miau<span>miau</span></a>
+        </header>
+        <main>
+            <section class="panel error-page">
+                <p class="error-code">{{ status_code }}</p>
+                <h1>{{ text[0] }}</h1>
+                <p>{{ text[1] }}</p>
+                <p><a href="{{ path('home') }}" class="button" data-turbo="false">Zur Startseite</a></p>
+            </section>
+        </main>
+    </body>
+</html>

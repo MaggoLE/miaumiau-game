@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\HttpFoundation\Request;
 
 final class AccountTest extends WebTestCase
 {
@@ -223,6 +224,26 @@ final class AccountTest extends WebTestCase
             'registration[playerName]' => $playerName,
             'registration[plainPassword]' => $password,
         ]));
+    }
+
+    public function testLoginLogRecordsTheAddressForwardedByATrustedProxy(): void
+    {
+        // The live system sets SYMFONY_TRUSTED_PROXIES in .env.local, see docs/hosting.md.
+        $_SERVER['SYMFONY_TRUSTED_PROXIES'] = $_ENV['SYMFONY_TRUSTED_PROXIES'] = '127.0.0.1';
+        try {
+            self::ensureKernelShutdown();
+            $this->client = self::createClient(server: ['HTTP_X_FORWARDED_FOR' => '203.0.113.77']);
+            $this->createVerifiedUser('anna@example.com', 'Anna');
+
+            $this->login('anna@example.com', self::PASSWORD);
+        } finally {
+            unset($_SERVER['SYMFONY_TRUSTED_PROXIES'], $_ENV['SYMFONY_TRUSTED_PROXIES']);
+            Request::setTrustedProxies([], Request::getTrustedHeaderSet());
+        }
+
+        $events = $this->entityManager()->getRepository(LoginEvent::class)->findAll();
+        self::assertCount(1, $events);
+        self::assertSame('203.0.113.0', $events[0]->getIpAddress());
     }
 
     private function login(string $email, string $password, bool $rememberMe = false): void

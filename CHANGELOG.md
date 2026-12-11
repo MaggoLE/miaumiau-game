@@ -8,6 +8,16 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ## [Unreleased]
 
+### Added
+
+- Impressum (`/impressum`) and Datenschutzerklärung (`/datenschutz`), linked
+  in the footer of every page and on the registration form. The details of
+  the operator come from `LEGAL_NAME`, `LEGAL_ADDRESS` and `LEGAL_EMAIL` in
+  `.env.local`. Without them both pages show a red notice.
+- German error pages for 403, 404 and 500 in production.
+- `docs/hosting.md`: the proxy setting `SYMFONY_TRUSTED_PROXIES` for
+  Uberspace, the operator details, and a checklist "Before the launch".
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

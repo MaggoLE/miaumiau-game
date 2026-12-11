@@ -111,10 +111,8 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
    after a lost connection (done, 0.3.0).
 4. Later: statistics and more.
 
-Before the game goes online for the public, it needs an Impressum and a
-Datenschutzerklärung (it must also mention the online status in the lobby),
-German error pages (403, 404, 500), and the `trusted_proxies` setting of the
-server, so that the login log gets the real IP address. The live system will run on Uberspace, with a Mercure hub behind
-the path `/.well-known/mercure` of the app.
+The live system will run on Uberspace, with a Mercure hub behind the path
+`/.well-known/mercure` of the app.
 [docs/hosting.md](docs/hosting.md) lists the requirements and the setup, and
-how to change to polling on a webspace without long-running processes.
+how to change to polling on a webspace without long-running processes. Its
+section "Before the launch" is the checklist for going online.

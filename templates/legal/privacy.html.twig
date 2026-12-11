@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Datenschutz · Miaumiau{% endblock %}
+
+{#
+    Keep this page in step with the code: what the app stores, for how long, and which cookies it sets.
+    docs/architecture.md lists the stored data. A change there may need a change here.
+#}
+{% block body %}
+<article class="panel legal">
+    <h1>Datenschutzerklärung</h1>
+
+    <p>Hier steht, welche Daten Miaumiau speichert, wozu und wie lange. Miaumiau zeigt keine Werbung, setzt keine Analyse- oder Tracking-Werkzeuge ein und lädt nichts von fremden Servern, auch keine Schriften.</p>
+
+    <h2>Verantwortlich</h2>
+    {{ include('legal/_operator.html.twig') }}
+
+    <h2>Hosting</h2>
+    <p>Miaumiau läuft bei Uberspace (<a href="https://uberspace.de" rel="noopener">uberspace.de</a>) in Deutschland. Beim Aufruf einer Seite verarbeitet der Server technisch notwendige Daten, etwa deine IP-Adresse, die aufgerufene Adresse und die Uhrzeit. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+    <h2>Spielen als Gast</h2>
+    <p>Als Gast gibst du nur einen Spitznamen an. Er steht im Spiel bei deinem Platz und im Spielverlauf, und die anderen am Tisch sehen ihn. Welcher Platz dir gehört, merkt sich ein Sitzungs-Cookie, der beim Schließen des Browsers verfällt.</p>
+
+    <h2>Konto</h2>
+    <p>Für ein Konto speichern wir deine E-Mail-Adresse, deinen Spielernamen, dein Passwort als sicheren Hash (nicht das Passwort selbst), deinen Avatar, ein hochgeladenes Avatar-Bild, den Zeitpunkt der Registrierung und der letzten Anmeldung. Die E-Mail-Adresse nutzen wir nur für die Bestätigung, das Zurücksetzen des Passworts und eine Änderung der Adresse. Rechtsgrundlage ist die Nutzung des Spiels (Art. 6 Abs. 1 lit. b DSGVO).</p>
+    <p>Im Profil kannst du dein Konto jederzeit löschen. Dann löschen wir die Kontodaten und das Avatar-Bild. In gespeicherten Spielen steht bei deinem Platz danach „Gelöschter Spieler“. Im gespeicherten Spielverlauf der letzten Runde eines Spiels kann dein bisheriger Name noch vorkommen.</p>
+
+    <h2>Anmeldeprotokoll</h2>
+    <p>Bei jeder Anmeldung, auch einer fehlgeschlagenen, speichern wir die Uhrzeit, ob sie geklappt hat, deine gekürzte IP-Adresse (bei IPv4 ohne den letzten Block) und die Kennung deines Browsers. So erkennen wir Angriffe auf Konten. Die Einträge löschen wir nach 90 Tagen. Rechtsgrundlage ist unser berechtigtes Interesse an der Sicherheit der Konten (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+    <h2>Online-Status in der Lobby</h2>
+    <p>Bist du angemeldet, meldet jede offene Seite von Miaumiau alle 25 Sekunden, dass du da bist. Wir speichern den Zeitpunkt und das Spiel, in dem du gerade sitzt. Angemeldete Spieler sehen in der Lobby deinen Namen und ob du verfügbar, im Spiel oder offline bist. Gäste sehen nur, wie viele registrierte Spieler online sind. Im Profil kannst du den Online-Status ausschalten. Rechtsgrundlage ist unser berechtigtes Interesse, Mitspieler zusammenzubringen (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+    <h2>Spiele</h2>
+    <p>Von jedem Spiel speichern wir die Plätze mit den Namen der Spieler, die Karten, die Züge, den Spielverlauf und die Strafpunkte. Daraus entstehen die Anzeige am Tisch und die Ergebnisse. Spielen mehrere Menschen an einem Tisch, sehen alle am Tisch die Namen, die Züge und ob jemand die Verbindung verloren hat.</p>
+
+    <h2>Cookies und Speicher im Browser</h2>
+    <ul>
+        <li><strong>Sitzung:</strong> merkt sich deine Anmeldung, deinen Platz und deinen Spitznamen. Verfällt beim Schließen des Browsers.</li>
+        <li><strong>Angemeldet bleiben:</strong> nur wenn du das bei der Anmeldung wählst. Gilt 30 Tage.</li>
+        <li><strong>Schutz von Formularen:</strong> verhindert, dass fremde Seiten in deinem Namen Formulare abschicken.</li>
+        <li><strong>Live-Verbindung:</strong> erlaubt deinem Browser, die Züge an deinem Tisch sofort zu empfangen, und nur die für dich bestimmten Karten.</li>
+        <li><strong>Hinweise am Tisch:</strong> der Speicher des Browser-Tabs merkt sich, welche Hinweise du schon gesehen hast. Er verfällt mit dem Tab.</li>
+    </ul>
+    <p>Alle diese Cookies sind für das Spiel nötig (§ 25 Abs. 2 TDDDG). Deshalb fragen wir nicht nach einer Einwilligung.</p>
+
+    <h2>E-Mails</h2>
+    <p>Mails zur Bestätigung und zum Zurücksetzen des Passworts verschicken wir über einen Mail-Server. Er verarbeitet dafür deine E-Mail-Adresse und den Inhalt der Mail.</p>
+
+    <h2>Deine Rechte</h2>
+    <p>Du hast das Recht auf Auskunft über deine Daten, auf Berichtigung, Löschung und Einschränkung der Verarbeitung, auf Datenübertragbarkeit und auf Widerspruch gegen eine Verarbeitung aus berechtigtem Interesse. Schreib dazu an die oben genannte E-Mail-Adresse. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Behörde deines Bundeslands.</p>
+
+    <p class="muted"><a href="{{ path('legal_imprint') }}">Impressum</a></p>
+</article>
+{% endblock %}

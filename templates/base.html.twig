@@ -47,5 +47,9 @@
             {% endfor %}
             {% block body %}{% endblock %}
         </main>
+        <footer class="site-footer">
+            <a href="{{ path('legal_imprint') }}" data-turbo-frame="_top">Impressum</a>
+            <a href="{{ path('legal_privacy') }}" data-turbo-frame="_top">Datenschutz</a>
+        </footer>
     </body>
 </html>

@@ -1,0 +1,9 @@
+{% if operator %}
+    <p>
+        {{ operator.name }}<br>
+        {% for line in operator.address %}{{ line }}<br>{% endfor %}
+        E-Mail: <a href="mailto:{{ operator.email }}">{{ operator.email }}</a>
+    </p>
+{% else %}
+    <p class="notice notice-error" role="alert">Die Angaben zum Betreiber fehlen. Sie gehören in <code>.env.local</code>: <code>LEGAL_NAME</code>, <code>LEGAL_ADDRESS</code> und <code>LEGAL_EMAIL</code>.</p>
+{% endif %}

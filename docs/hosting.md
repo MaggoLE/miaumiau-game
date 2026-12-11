@@ -77,8 +77,49 @@ be used for a test before the DNS records change.
    ```
 
 8. Make the first admin: `php bin/console app:user:role <email> admin`.
-9. Set `trusted_proxies` for the proxy of Uberspace, so that the login log
-   gets the real IP address of a player.
+9. Trust the proxy of Uberspace, so that the login log gets the real IP
+   address of a player and the login throttling counts per player, not for
+   everybody at once. Symfony reads the setting from `.env.local`:
+
+   ```dotenv
+   SYMFONY_TRUSTED_PROXIES=127.0.0.1,::1
+   ```
+
+   **Check** the address of the proxy: log in, then open your entry in the
+   admin area. The login log must show your own address with the last block
+   as 0 (compare with a "what is my IP" page), not `127.0.0.0`. If it shows a
+   private address such as `10.x.x.0`, use `private_ranges` instead of
+   `127.0.0.1,::1`.
+10. Operator details for the Impressum and the Datenschutzerklärung, in
+    `.env.local`:
+
+    ```dotenv
+    LEGAL_NAME="<first name and surname>"
+    LEGAL_ADDRESS="<street and number>, <postcode and town>"
+    LEGAL_EMAIL=<address that answers>
+    ```
+
+## Before the launch
+
+- [ ] Every **Check** in this document is answered.
+- [ ] `.env.local` has `APP_ENV=prod`, a new `APP_SECRET`, the Mercure
+      variables, `SYMFONY_TRUSTED_PROXIES` and the three `LEGAL_` variables.
+- [ ] `/impressum` and `/datenschutz` show the operator, without a red notice.
+- [ ] The Datenschutzerklärung is read and checked by the operator: the
+      hosting section (Uberspace, server logs) and the mail section (which
+      mail server sends the account mails) depend on the live setup. The text
+      is a draft, not legal advice.
+- [ ] A contract for data processing (Auftragsverarbeitungsvertrag) with
+      Uberspace, and with the mail provider if it is not Uberspace.
+- [ ] An unknown address such as `/gibt-es-nicht` shows the German error page
+      "Seite nicht gefunden", not the Symfony debug page.
+- [ ] The login log in the admin area shows real, shortened IP addresses.
+- [ ] The cron job for `app:login-log:prune` runs: the Datenschutzerklärung
+      promises deletion after 90 days.
+- [ ] A game with two humans in two browsers: moves arrive live, and a closed
+      tab shows "Verbindung weg".
+- [ ] Registration with a real mailbox: the confirmation mail arrives and is
+      not marked as spam.
 
 ## Mercure hub on Uberspace
 

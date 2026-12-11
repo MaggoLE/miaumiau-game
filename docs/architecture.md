@@ -461,6 +461,17 @@ The server sends updates to the browsers at a table over a Mercure hub
   At the table the link opens a new tab, so the game stays open. Each section
   names the rules it explains in `data-rules`, and `RulesPageTest` compares
   them with `Game-Rules.md`.
+- `legal/imprint.html.twig` (`/impressum`) and `legal/privacy.html.twig`
+  (`/datenschutz`), from `LegalController`. The footer of every page links to
+  both. The details of the operator come from `LEGAL_NAME`, `LEGAL_ADDRESS`
+  (lines separated by commas) and `LEGAL_EMAIL` in `.env.local`, so they are
+  not in the repository. When one is empty, both pages show a red notice. The
+  privacy page describes what the app stores, for how long, and its cookies:
+  a change to the stored data may need a change there.
+- `bundles/TwigBundle/Exception/error.html.twig` is the error page in
+  production (`APP_DEBUG=0`), with German texts for 403, 404 and 500. It does
+  not extend `base.html.twig`, because the base layout reads the logged-in
+  player from the database. Preview in dev: `/_error/404`.
 - `game/_table.html.twig` is the whole table inside the Turbo frame `table`.
   A move reloads only this frame.
 - `table_controller.js` (Stimulus):

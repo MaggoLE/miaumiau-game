@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Impressum · Miaumiau{% endblock %}
+
+{% block body %}
+<article class="panel legal">
+    <h1>Impressum</h1>
+
+    <h2>Angaben gemäß § 5 DDG</h2>
+    {{ include('legal/_operator.html.twig') }}
+
+    <p class="muted"><a href="{{ path('legal_privacy') }}">Datenschutzerklärung</a></p>
+</article>
+{% endblock %}

@@ -70,6 +70,18 @@ main { padding: 0 1.5rem 2rem; }
 
 .muted { color: var(--muted); }
 
+/* Impressum and Datenschutz */
+
+.legal { max-width: 46rem; margin: 1rem auto; line-height: 1.55; }
+.legal h2 { margin-top: 1.6rem; font-size: 1.15rem; }
+.site-footer { display: flex; justify-content: center; gap: 1.5rem; padding: 1rem 1.5rem 2rem; font-size: .85rem; }
+.site-footer a { color: rgb(255 255 255 / 70%); }
+
+/* Error pages (templates/bundles/TwigBundle/Exception/error.html.twig) */
+
+.error-page { max-width: 32rem; margin: 3rem auto; text-align: center; }
+.error-page .error-code { margin: 0; font-size: 3rem; font-weight: 700; color: var(--muted); }
+
 .button {
     display: inline-block;
     border: 0;
