@@ -8,6 +8,14 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ## [Unreleased]
 
+### Changed
+
+- Rules `ONLINE-01` and `ONLINE-03` for tables with two or more humans: the
+  turn time limit is required and at most 30 seconds, and a player who loses
+  the connection has a grace period of 60 seconds before the player is out.
+  A single human against bots is never out. The rules page explains both.
+  `MatchSettings` has the limits for the multiplayer tables of 0.3.0.
+
 ## [0.2.0] - 2026-12-10
 
 ### Security

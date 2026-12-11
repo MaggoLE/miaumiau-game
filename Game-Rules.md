@@ -168,9 +168,16 @@ Online werden Ansagen per Button gemacht. In der Oberfläche heißen sie **„Mi
 
 ## 10. Online (`ONLINE`)
 
-- **ONLINE-01 – Zeitlimit:** Jeder Zug hat ein Zeitlimit von `cfg.turn_time_limit`. Das Zeitlimit kann auch ausgeschaltet werden, dann hat jeder Zug beliebig viel Zeit.
+- **ONLINE-01 – Zeitlimit:** Jeder Zug hat ein Zeitlimit von `cfg.turn_time_limit`.
+  - **Ein Mensch gegen Bots:** höchstens 60 Sekunden. Das Zeitlimit kann auch ausgeschaltet werden, dann hat jeder Zug beliebig viel Zeit.
+  - **Zwei oder mehr Menschen am Tisch:** Das Zeitlimit ist Pflicht und beträgt **höchstens 30 Sekunden**, damit niemand den Tisch aufhält.
 - **ONLINE-02 – Zeit abgelaufen:** Läuft die Zeit ab, wird automatisch gezogen: bei offener Ziehkette die ganze Kette (`CHAIN-04`), sonst 1 Karte (`DRAW-01`).
-- **ONLINE-03 – Verbindungsabbruch:** Ein Spieler, der die Verbindung verliert, scheidet aus. Seine Handkarten werden in den Ziehstapel gemischt. Die übrigen Spieler spielen weiter.
+- **ONLINE-03 – Verbindungsabbruch:** Verliert ein Spieler an einem Tisch mit mehreren Menschen die Verbindung, hat er eine **Schonfrist von 60 Sekunden**.
+  - In der Schonfrist bleibt er am Tisch. Ist er am Zug, gilt `ONLINE-02`, sobald seine Zeit abläuft.
+  - Kommt er in der Schonfrist zurück, spielt er normal weiter.
+  - Ist er nach der Schonfrist nicht zurück, **scheidet er aus**. Seine Handkarten werden in den Ziehstapel gemischt. Die übrigen Spieler spielen weiter.
+
+  Spielt nur ein Mensch gegen Bots, scheidet er nicht aus: Das Spiel wartet, bis er zurückkommt.
 - **ONLINE-04 – Letzter Spieler:** Bleibt nur noch ein Spieler übrig, gewinnt er die Runde automatisch.
 
 ---
@@ -183,7 +190,7 @@ Online werden Ansagen per Button gemacht. In der Oberfläche heißen sie **„Mi
 | `cfg.match_mode`      | `single_round`, `score_limit`, `round_count` | `single_round` | `MATCH-01` |
 | `cfg.score_limit`     | Strafpunkte, z. B. 500         | 500          | `MATCH-01`  |
 | `cfg.round_count`     | 1 bis 50 Runden                | 5            | `MATCH-01`  |
-| `cfg.turn_time_limit` | Sekunden, höchstens 60, oder aus | aus        | `ONLINE-01` |
+| `cfg.turn_time_limit` | Sekunden, höchstens 60, oder aus. Mit mehreren Menschen: Pflicht, höchstens 30 | aus, mit mehreren Menschen 30 | `ONLINE-01` |
 
 Einstellungen werden beim Anlegen einer Partie festgelegt und gelten dann für die ganze Partie.
 
@@ -236,3 +243,4 @@ ddev exec php bin/phpunit --testdox
 | 2026-12-10 | `cfg.turn_time_limit`: Standard ist jetzt „aus“ (vorher 30 Sekunden). |
 | 2026-12-10 | `CALL`: Die Ansagen heißen in der Oberfläche „Miau“ und „Miau Miau“. |
 | 2026-12-10 | `MATCH-01`: neuer Modus „Feste Rundenzahl“ mit `cfg.round_count`. `MATCH-03` gilt auch für diesen Modus. |
+| 2026-12-11 | `ONLINE-01`: Mit mehreren Menschen am Tisch ist das Zeitlimit Pflicht, höchstens 30 Sekunden. `ONLINE-03`: Schonfrist von 60 Sekunden vor dem Ausscheiden, und nur an Tischen mit mehreren Menschen. |

@@ -19,6 +19,26 @@ final class OnlineTest extends RoundTestCase
         new MatchSettings(turnTimeLimit: 61);
     }
 
+    #[TestDox('ONLINE-01: with two or more humans the time limit is required and at most 30 seconds')]
+    public function testTimeLimitWithSeveralHumans(): void
+    {
+        self::assertTrue(new MatchSettings()->allowsHumans(1));
+        self::assertTrue(new MatchSettings(turnTimeLimit: 60)->allowsHumans(1));
+
+        self::assertTrue(new MatchSettings(turnTimeLimit: 30)->allowsHumans(2));
+        self::assertTrue(new MatchSettings(turnTimeLimit: 10)->allowsHumans(6));
+        self::assertFalse(new MatchSettings(turnTimeLimit: 31)->allowsHumans(2));
+        self::assertFalse(new MatchSettings()->allowsHumans(2));
+    }
+
+    #[TestDox('ONLINE-03: a lost connection makes a player leave after 60 seconds, but only at a table with several humans')]
+    public function testGracePeriod(): void
+    {
+        self::assertSame(60, MatchSettings::RECONNECT_GRACE_PERIOD);
+        self::assertFalse(MatchSettings::eliminatesOnLostConnection(1));
+        self::assertTrue(MatchSettings::eliminatesOnLostConnection(2));
+    }
+
     #[TestDox('ONLINE-02: when the time is up, the player draws 1 card')]
     public function testTimeout(): void
     {
