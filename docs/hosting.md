@@ -15,7 +15,7 @@ update this document.
 | Requirement | Why | Uberspace |
 |---|---|---|
 | PHP 8.4 or later, extensions `gd`, `intl`, `pdo_mysql` | Symfony 8.2, avatar images, translations, database | Up to 8.5 since Uberspace 7.17 |
-| MariaDB or MySQL | Games, accounts, login log | MariaDB 10.6. The tests in GitHub Actions use the same version |
+| MariaDB or MySQL | Games, accounts, login log | MariaDB 10.11 (the manual still says 10.6). The tests in GitHub Actions use the same version |
 | A long-running process | The Mercure hub keeps the connections of the browsers open | supervisord (`~/etc/services.d/`) |
 | The subscription API of the hub (directive `subscriptions`) | The app asks the hub which players are connected (`ONLINE-03`) | Part of the hub, see below |
 | A path of the app forwarded to the hub | The browser reaches the hub at `/.well-known/mercure` on the address of the app | Web backends (`uberspace web backend set`) |

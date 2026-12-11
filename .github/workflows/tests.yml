@@ -15,8 +15,8 @@ jobs:
         runs-on: ubuntu-latest
         services:
             database:
-                # Uberspace 7 offers MariaDB 10.6. DDEV runs a later version.
-                image: mariadb:10.6
+                # The live server on Uberspace 7 runs MariaDB 10.11. DDEV runs a later version.
+                image: mariadb:10.11
                 env:
                     MARIADB_ROOT_PASSWORD: root
                 ports: ['3306:3306']
@@ -24,7 +24,7 @@ jobs:
                     --health-cmd="healthcheck.sh --connect --innodb_initialized"
                     --health-interval=5s --health-timeout=5s --health-retries=20
         env:
-            DATABASE_URL: mysql://root:root@127.0.0.1:3306/db?serverVersion=10.6.0-mariadb&charset=utf8mb4
+            DATABASE_URL: mysql://root:root@127.0.0.1:3306/db?serverVersion=10.11.9-mariadb&charset=utf8mb4
         steps:
             - uses: actions/checkout@v4
 

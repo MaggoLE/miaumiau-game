@@ -10,8 +10,8 @@ the Mercure hub.
 `.github/workflows/deploy.yml`, started in GitHub under Actions > Deploy >
 Run workflow, for a branch or a tag:
 
-1. The job `tests` runs all checks (`tests.yml`) with MariaDB 10.6, the
-   version of Uberspace 7. When a check fails, nothing is deployed.
+1. The job `tests` runs all checks (`tests.yml`) with MariaDB 10.11, the
+   version of the server. When a check fails, nothing is deployed.
 2. The job `deploy` builds the app without the development packages
    (`composer install --no-dev`, `importmap:install`, `asset-map:compile`).
 3. `rsync` copies the app over SSH into a new folder
@@ -53,7 +53,8 @@ mariadb --version
 ```
 
 PHP 8.5 needs Uberspace 7.17 or later. `php -m` must list `gd`, `intl` and
-`pdo_mysql`. The tests run with MariaDB 10.6. If the server has another
+`pdo_mysql`. The tests run with MariaDB 10.11, the version of the server in
+December 2026. If the server gets another
 version, change the image in `.github/workflows/tests.yml` and `serverVersion`
 below.
 
@@ -92,7 +93,7 @@ APP_ENV=prod
 APP_DEBUG=0
 APP_SECRET=<new secret>
 DEFAULT_URI=https://<domain>
-DATABASE_URL="mysql://<account>:<password from ~/.my.cnf>@localhost:3306/<account>_miaumiau?serverVersion=10.6.0-mariadb&charset=utf8mb4"
+DATABASE_URL="mysql://<account>:<password from ~/.my.cnf>@localhost:3306/<account>_miaumiau?serverVersion=10.11.9-mariadb&charset=utf8mb4"
 
 MAILER_DSN=<smtp://user:password@host:587>
 MAILER_SENDER="Miaumiau <address of the mailbox>"
