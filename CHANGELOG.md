@@ -21,10 +21,16 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   (`.github/workflows/deploy.yml`). It runs all checks first, uploads a
   built release with `rsync` and switches to it in one step
   (`deploy/activate.sh`). `docs/deployment.md` describes the setup of the
-  server, the secrets and a rollback.
+  server, the secrets and a rollback, how to find the cause of an error 500
+  on the live system, and the pitfalls of the first deployment.
 - GitHub Actions runs all checks on every push to `main`, with MariaDB 10.11,
   the version of the server (`.github/workflows/tests.yml`).
 - `public/.htaccess` for Apache on Uberspace 7.
+- Log file on the live system: Monolog writes errors, with the messages of
+  the same request before them, to one file per day
+  (`shared/log/prod-<date>.log` on the server). The 14 newest files stay.
+  `deploy/activate.sh` links `var/log` there, so the log outlives a
+  deployment.
 - `deploy/mercure/`: the settings and the start script of the Mercure hub on
   Uberspace 7. The script reads the port, the key and the addresses from
   `.env.local` of the app.

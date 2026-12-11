@@ -105,5 +105,14 @@ the table in every browser that has the table open.
 - Mercure 1.x: tokens need `iss` and `aud`. A 401 from the hub with a valid
   token usually means a wrong cookie name or audience. `docker logs
   ddev-miaumiau-game-mercure` shows the subscribers.
+- Live system (Uberspace 7): `docs/deployment.md` lists the pitfalls of the
+  first deployment, with the cause and the fix. Before a deployment that
+  needs new values in `.env.local`, go through each new line with the user
+  and give a command that builds a value with a password
+  (`rawurlencode()`). Never ask the user to paste a line with a password.
+  To show one, hide everything up to the last `@`: `sed 's|//.*@|//***@|'`.
+- An error 500 on the live system shows the page of Uberspace, also for an
+  error of the app. The app log is in `shared/log/` on the server, see
+  "Finding the cause of an error 500" in `docs/deployment.md`.
 - `ddev exec` joins its arguments into one shell command. Put longer PHP code
   in a file instead of `php -r '...'`.

@@ -18,7 +18,7 @@ Run workflow, for a branch or a tag:
    `/var/www/virtual/$USER/miaumiau/releases/<time>-<commit>` on the server. `deploy/rsync-exclude`
    lists what does not go to the server.
 4. `deploy/activate.sh` runs on the server:
-   - it links `.env.local` and `public/uploads` to `/var/www/virtual/$USER/miaumiau/shared`;
+   - it links `.env.local`, `public/uploads` and `var/log` to `/var/www/virtual/$USER/miaumiau/shared`;
    - it builds the cache and runs the migrations;
    - it switches the link `/var/www/virtual/$USER/miaumiau/current` to the new release in one
      step, and restarts PHP;
@@ -39,6 +39,7 @@ Layout on the server:
 ├── releases/<time>-<commit>/   one folder per deployment
 ├── shared/.env.local           secrets of the live system, never in git
 ├── shared/uploads/avatars/     uploaded avatar images
+├── shared/log/                 log of the app, one file per day
 └── current -> releases/…       the live release
 ```
 
@@ -126,6 +127,20 @@ cookie needs that). **Check** it after the first login: the login log in the
 admin area must show your own address with the last block as 0, not
 `127.0.0.0`. If it shows a private address such as `10.x.x.0`, use
 `private_ranges` instead of `127.0.0.1,::1`.
+
+| Line | Value | Typical mistake |
+|---|---|---|
+| `APP_ENV`, `APP_DEBUG` | as above | |
+| `APP_SECRET` | first output of `openssl rand -hex 32` | |
+| `DEFAULT_URI` | `https://` and the domain | `http` instead of `https` |
+| `DATABASE_URL` | made by the command below | a password with `@`, `/`, `:` or `#` typed by hand |
+| `MAILER_DSN` | made by the command below, or `null://null` | a mail address as user, typed by hand |
+| `MAILER_SENDER` | `"Miaumiau <the address of the mailbox>"`, with quotes | an address of another mailbox: the mails land in spam |
+| `MERCURE_URL` | as above, with a free port (see [hosting.md](hosting.md#mercure-hub-on-uberspace)) | |
+| `MERCURE_PUBLIC_URL`, `MERCURE_JWT_ISSUER`, `MERCURE_JWT_AUDIENCE` | the domain in place of `<domain>` | |
+| `MERCURE_JWT_SECRET` | second output of `openssl rand -hex 32` | the same value as `APP_SECRET` |
+| `SYMFONY_TRUSTED_PROXIES` | as above | |
+| `LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL` | name, address with quotes, contact address | no quotes around a value with spaces |
 
 Replace every placeholder in `<…>`, without the angle brackets. A value with
 spaces needs quotes. Symfony cannot read the file while a placeholder is left,
@@ -234,8 +249,23 @@ is not a file to `index.php`.
   cd /var/www/virtual/$USER/miaumiau/current && php bin/console app:user:role <email> admin
   ```
 
+  See [Admin rights](#admin-rights).
+
 Then go through the checklist in
 [hosting.md](hosting.md#before-the-launch).
+
+## Admin rights
+
+The command puts a user into the group `admin` or back into `player`. The
+account must exist: register on the site and confirm the mail first.
+
+```bash
+cd /var/www/virtual/$USER/miaumiau/current && php bin/console app:user:role <email> admin
+cd /var/www/virtual/$USER/miaumiau/current && php bin/console app:user:role <email> player
+```
+
+The change ends the other sessions of the user. After a new login the header
+shows the link "Admin" to `/admin`.
 
 ## Rollback
 
@@ -250,18 +280,75 @@ uberspace tools restart php
 A rollback does not undo migrations. A release whose migrations removed or
 renamed a column needs a new deployment with a fix instead.
 
-## Logs
+## Finding the cause of an error 500
 
-The app has no Monolog. Symfony writes warnings and errors to the error log
-of PHP. Uberspace 7 writes the error logs of PHP and Apache only when they are
-turned on:
+Uberspace 7 shows its own error page ("hosted on asteroids") for every error
+500, also for an error of the app. The page does not tell where the error
+comes from. Look in this order:
 
-```bash
-uberspace web log php_error enable
-uberspace web log apache_error enable
-tail -n 20 ~/logs/webserver/*error*
-```
+1. The log of the app. Monolog writes every error, with the messages of the
+   same request before it, to one file per day. The 14 newest files stay:
 
-An error 500 with the error page of Uberspace (not the German page of the
-app) comes from Apache or from PHP before Symfony starts. The Apache log
-names the cause, for example a rewrite loop in `public/.htaccess`.
+   ```bash
+   ls /var/www/virtual/$USER/miaumiau/shared/log/
+   tail -n 50 /var/www/virtual/$USER/miaumiau/shared/log/prod-$(date +%F).log
+   ```
+
+   A line with `request.CRITICAL: Uncaught PHP Exception` names the
+   exception, its message, the file and the line.
+2. The error logs of Apache and PHP, for errors before Symfony starts, such
+   as a rewrite loop in `public/.htaccess`. Uberspace 7 writes them only when
+   they are turned on:
+
+   ```bash
+   uberspace web log php_error enable
+   uberspace web log apache_error enable
+   tail -n 20 ~/logs/webserver/*error*
+   ```
+
+   Check the time of the last entry: an old entry belongs to an old error.
+3. Request the page on the command line. The command prints the exception
+   with its message, file and line. Replace the address with the page that
+   fails:
+
+   ```bash
+   cd /var/www/virtual/$USER/miaumiau/current && php -r 'require "vendor/autoload.php"; (new Symfony\Component\Dotenv\Dotenv())->bootEnv(".env"); $k = new App\Kernel("prod", false); try { $r = $k->handle(Symfony\Component\HttpFoundation\Request::create("https://<domain>/registrieren"), 1, false); echo $r->getStatusCode(), PHP_EOL; } catch (Throwable $e) { echo get_class($e), ": ", $e->getMessage(), PHP_EOL, $e->getFile(), ":", $e->getLine(), PHP_EOL; }'
+   ```
+
+   `200` means that the page works on the command line, and the cause is a
+   difference to the web server, such as a permission.
+
+The log file may contain e-mail addresses and parts of requests. Do not
+paste it into a chat or a ticket without looking at it first.
+
+## Pitfalls of the first deployment
+
+What went wrong during the first deployment to Uberspace 7 in December 2026,
+and how it was fixed. The setup above already avoids each of them.
+
+| What you see | Cause | Fix |
+|---|---|---|
+| The deployment stops at `cache:clear`: "A value containing spaces must be surrounded by quotes" | A placeholder in `<…>` was left in `.env.local` | Replace every placeholder. `grep -n '<' shared/.env.local` lists the rest (`MAILER_SENDER` keeps its angle brackets) |
+| The deployment stops at `cache:clear`: "Malformed database connection URL" | The database password contains `@`, `/`, `:` or `#`, not URL-encoded | Make the line with the command in step 4, which encodes the password |
+| Error 500 only on pages that use the mailer, such as `/registrieren`: "The mailer DSN must contain a scheme" (no log then: the log file came later) | The SMTP user is a mail address, and its `@` and a `/` in the password were not URL-encoded | Make `MAILER_DSN` with the command in step 4 |
+| The domain shows the default page of `html`, not the app | The document root linked into the home folder. Apache cannot enter `/home/<account>` (`drwx------`) and falls back to `html` without an error | The app lives in `/var/www/virtual/<account>/miaumiau`. `namei -l <path>` shows the permission of each folder on the way |
+| Error 500, Apache log: "Request exceeded the limit of 10 internal redirects" | Uberspace 7 maps a domain to its folder with rewrite rules. The rewrite of `.htaccess` to `index.php` got the wrong prefix and looped | `RewriteBase /` in `public/.htaccess` |
+| The deployment stops: "Missing … .env.local" | `shared/` was not in the place that `activate.sh` expects | Create `shared/` before the first deployment |
+| MariaDB 10.11 on the server, the manual says 10.6 | The manual is older than the server | Check with `mariadb --version`. `tests.yml` and `serverVersion` use the version of the server |
+| Paths in the output of GitHub Actions show `***` | The name of the account is the secret `SSH_USER`, and GitHub hides every occurrence of a secret | Nothing to fix |
+
+Rules that follow from it:
+
+- Fill in `.env.local` line by line before the first deployment, with the
+  table of step 4. A failed deployment is harmless: `activate.sh`
+  stops before the switch. Then test the file in the folder of the newest
+  release (`php bin/console about`, `dbal:run-sql "SELECT 1"`) and start the
+  deployment again.
+- Build every URL that contains a password with `rawurlencode()`, never by
+  hand.
+- Never paste a line with a password into a chat or a ticket. To show such a
+  line, hide everything up to the last `@`:
+  `sed 's|//.*@|//***@|'`. A pattern up to the first `@` (`[^@]*`) leaves the
+  password visible when the user name is a mail address.
+- A change to `.env.local` needs no deployment: PHP reads the file on every
+  request. Restart the Mercure hub after a change of its variables.

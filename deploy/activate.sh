@@ -18,6 +18,9 @@ cd "$release"
 ln -sfn "$shared/.env.local" .env.local
 mkdir -p "$shared/uploads/avatars"
 ln -sfn "$shared/uploads" public/uploads
+# The log files outlive the release (config/packages/monolog.yaml)
+mkdir -p "$shared/log" var
+ln -sfn "$shared/log" var/log
 
 php bin/console cache:clear --no-interaction
 php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
