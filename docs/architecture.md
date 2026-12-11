@@ -93,6 +93,9 @@ The `Game` entity stores one match:
   can be serialized.
 - `turnDeadline`: end of the current human turn, or null when there is no time
   limit or a bot is on turn.
+- `botMoveAt`: when the bot on turn moves, 3 to 5 whole seconds after the
+  last move (the column stores no fractions). Null when a human is on turn,
+  and in games from before: then the bot moves at once.
 - `log`: the last 40 log entries, each with `number`, `text` and `seconds`.
   The entry of a right "Miau" call (`CALL-01`) also has `miau` with the
   player ID and an entry ID. `toasts_controller.js` shows such a call of
@@ -134,7 +137,8 @@ Migrations are in `src/Migrations/`.
     move that arrives more than 2 seconds after the deadline becomes a timeout
     and throws `TimeIsUp`.
   - `advance()` does one step without a click: one bot move, or the timeout of
-    a human player whose time is up.
+    a human player whose time is up. A bot moves not before `botMoveAt`, minus
+    half a second for the difference between the clocks.
   - `finishMove()` writes the log, completes a finished round and sets the
     next deadline.
 - `EventDescriber` turns a `RoundEvent` into a German log line.
@@ -405,13 +409,22 @@ The server sends updates to the browsers at a table over a Mercure hub
   (`POST /spiel/<id>/weiter`). The form sends the `version` of the game that
   the browser shows. A request with an older version does nothing, so the
   bot moves only once.
+- `table_controller.js` asks at the time of the server: the page carries
+  `serverNow`, `deadline` and `botMoveAt`, and the browser corrects its own
+  clock by the difference to `serverNow`. Each step gets one `setTimeout()`,
+  not a repeating timer, because browsers slow down repeating timers in a
+  hidden tab much more. When the tab is visible again, an overdue step is
+  asked for at once. Nothing runs on the server between requests: no worker
+  and no cron job.
 - The lobby (`urn:miaumiau:lobby`) and each waiting table
   (`urn:miaumiau:table:<id>`) have a topic. Their pages use
   `turbo-refresh-method` `morph`, so a refresh keeps the scroll position. The
   forms on these pages are `data-turbo-permanent`, so a refresh does not reset
   what a player types.
 - Browsers only draw a page while its tab is visible. A refresh of a tab in
-  the background shows when the player comes back to the tab.
+  the background shows when the player comes back to the tab. Turbo waits for
+  the next frame before it replaces the page, so a hidden tab also starts no
+  new timer: the visible tabs at the table move the game on.
 - In tests, `App\Tests\Stub\RecordingHub` replaces the hub
   (`config/services.yaml`, `when@test`) and records the updates.
 

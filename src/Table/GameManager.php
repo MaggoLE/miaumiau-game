@@ -28,6 +28,16 @@ final readonly class GameManager
      */
     private const int GRACE_SECONDS = 2;
 
+    /**
+     * A bot thinks for a random time in this range, so that the game does not feel mechanical. Whole
+     * seconds, because the database stores the time without fractions.
+     */
+    public const int BOT_DELAY_MIN_SECONDS = 3;
+    public const int BOT_DELAY_MAX_SECONDS = 5;
+
+    /** A request for the bot move may arrive this early: the clocks of browser and server differ a little. */
+    private const int BOT_EARLY_MS = 500;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
@@ -119,6 +129,10 @@ final readonly class GameManager
         }
 
         $playerId = $round->currentPlayerId();
+        $botMoveAt = $game->getBotMoveAt();
+        if ($game->isBot($playerId) && null !== $botMoveAt && $this->clock->now() < $botMoveAt->modify(\sprintf('-%d milliseconds', self::BOT_EARLY_MS))) {
+            return false;
+        }
         if ($game->isBot($playerId)) {
             $move = new SimpleBot(new Randomizer())->decide($round, $playerId);
             match (true) {
@@ -230,6 +244,8 @@ final readonly class GameManager
         $limit = $match->settings->turnTimeLimit;
         $humanOnTurn = !$round->isFinished() && !$game->isBot($round->currentPlayerId());
         $game->setTurnDeadline($humanOnTurn && null !== $limit ? $now->modify(\sprintf('+%d seconds', $limit)) : null);
+        $botOnTurn = !$round->isFinished() && $game->isBot($round->currentPlayerId());
+        $game->setBotMoveAt($botOnTurn ? $now->modify(\sprintf('+%d seconds', random_int(self::BOT_DELAY_MIN_SECONDS, self::BOT_DELAY_MAX_SECONDS))) : null);
         $game->storeMatch($match, $now);
     }
 }

@@ -69,6 +69,9 @@ final readonly class TableView
             'botTurn' => !$round->isFinished() && $game->isBot($round->currentPlayerId()),
             'currentName' => $round->isFinished() ? null : $game->seatName($round->currentPlayerId()),
             'deadline' => $game->getTurnDeadline()?->format('Uv'),
+            'botMoveAt' => $game->getBotMoveAt()?->format('Uv'),
+            // The browser compares its clock with this time, so that a wrong clock does not move the deadlines.
+            'serverNow' => $this->clock->now()->format('Uv'),
             'timeLimit' => $match->settings->turnTimeLimit,
             'top' => $this->card($state->topCard()),
             'drawPile' => \count($state->drawPile),

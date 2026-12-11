@@ -52,6 +52,13 @@ class Game
     private ?\DateTimeImmutable $turnDeadline = null;
 
     /**
+     * When the bot on turn moves. The bot "thinks" for a few seconds, and every browser at the table
+     * asks for the move at this time. Null in games from before: the bot moves at once.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $botMoveAt = null;
+
+    /**
      * The newest entries of the game log. Each entry has its number within the round and the seconds
      * since the round started. An entry of a valid "Miau" call has the key miau with the player ID and
      * an ID of the entry, so that browsers show the call once. Entries from before have no such key.
@@ -285,6 +292,16 @@ class Game
         $this->match = $match;
         $this->matchData = base64_encode(serialize($match));
         $this->updatedAt = $now;
+    }
+
+    public function getBotMoveAt(): ?\DateTimeImmutable
+    {
+        return $this->botMoveAt;
+    }
+
+    public function setBotMoveAt(?\DateTimeImmutable $botMoveAt): void
+    {
+        $this->botMoveAt = $botMoveAt;
     }
 
     public function getTurnDeadline(): ?\DateTimeImmutable

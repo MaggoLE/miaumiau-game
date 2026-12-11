@@ -46,6 +46,11 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 
 ### Changed
 
+- The server sets the time of a bot move (3 to 5 seconds after the last
+  move) and refuses an earlier request. All browsers at the table ask at the
+  same time. The browsers correct their clock by the time of the server, so a
+  wrong clock no longer moves the deadlines, and a tab that comes back from
+  the background asks for an overdue step at once.
 - DDEV runs PHP 8.5 instead of 8.6, the highest version on Uberspace. Run
   `ddev restart` once.
 - Rules `ONLINE-01` and `ONLINE-03` for tables with two or more humans: the

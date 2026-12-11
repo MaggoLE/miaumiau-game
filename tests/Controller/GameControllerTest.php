@@ -261,6 +261,52 @@ final class GameControllerTest extends WebTestCase
         self::assertCount(1, $this->entityManager()->getRepository(Game::class)->findAll());
     }
 
+    public function testABotMovesNotBeforeItsTime(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $this->arrange($game, static function (RoundState $state): void {
+            $state->current = $state->indexOf('bot-1');
+            $state->player('bot-1')->hand = Card::listFromCodes('H9', 'S8');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+        $stored = $this->reload($game);
+        $stored->setBotMoveAt(new \DateTimeImmutable('2026-12-10 12:00:04'));
+        $this->entityManager()->flush();
+
+        // Every browser asks at the time of the server. A request that is too early does nothing.
+        $this->post('/spiel/'.$game->getId().'/weiter');
+        self::assertCount(2, $this->hand($game, 'bot-1'));
+
+        // Half a second early is fine: the clocks of browser and server differ a little.
+        self::mockTime('2026-12-10 12:00:03.6');
+        $this->post('/spiel/'.$game->getId().'/weiter');
+        self::assertSame(['S8'], $this->hand($game, 'bot-1'));
+    }
+
+    public function testTheServerSetsTheTimeOfTheBotMove(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $me = $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('H9', 'S8', 'C7');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'none']);
+        $crawler = $this->client->request('GET', '/spiel/'.$game->getId());
+
+        $botMoveAt = $this->reload($game)->getBotMoveAt();
+        self::assertNotNull($botMoveAt);
+        $delay = $botMoveAt->getTimestamp() - new \DateTimeImmutable('2026-12-10 12:00:00')->getTimestamp();
+        self::assertGreaterThanOrEqual(3, $delay);
+        self::assertLessThanOrEqual(5, $delay);
+        self::assertNull($this->reload($game)->getTurnDeadline(), 'A bot has no deadline.');
+
+        $table = $crawler->filter('[data-controller=table]');
+        self::assertSame($botMoveAt->format('Uv'), $table->attr('data-table-bot-move-at-value'));
+        self::assertSame(new \DateTimeImmutable('2026-12-10 12:00:00')->format('Uv'), $table->attr('data-table-server-now-value'));
+        self::assertSame(['S8', 'C7'], $this->hand($game, $me));
+    }
+
     public function testTimeIsUp(): void
     {
         $game = $this->createGame();
@@ -607,6 +653,8 @@ final class GameControllerTest extends WebTestCase
 
         $game->storeMatch($match, new \DateTimeImmutable());
         $game->setTurnDeadline(null === $match->settings->turnTimeLimit ? null : new \DateTimeImmutable('2026-12-10 12:00:10'));
+        // A bot on turn may move at once.
+        $game->setBotMoveAt(new \DateTimeImmutable('2026-12-10 12:00:00'));
         $this->entityManager()->flush();
         $this->entityManager()->clear();
 

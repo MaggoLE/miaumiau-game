@@ -154,6 +154,8 @@ final class LiveTableTest extends WebTestCase
         $arrange($state, $ids);
         $game->storeMatch($match, new \DateTimeImmutable());
         $game->setTurnDeadline(new \DateTimeImmutable('+30 seconds'));
+        // A bot on turn may move at once.
+        $game->setBotMoveAt(new \DateTimeImmutable());
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         return $ids;

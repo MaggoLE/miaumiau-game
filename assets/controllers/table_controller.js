@@ -1,25 +1,50 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Moves the game on without a click: a bot moves after a short pause, and a human turn
- * ends when its time is up. The server checks both, the browser only asks for it.
+ * Moves the game on without a click: a bot moves at the time the server set, and a human turn ends
+ * when its time is up. The server checks both, the browser only asks for it. Every browser at the
+ * table asks, and the server lets only the first request move.
+ *
+ * The browser compares its clock with the server time of the page, so a wrong clock does not move the
+ * deadlines. Each deadline gets one timer: a browser slows down repeating timers in a hidden tab, but a
+ * single timer still runs about on time. When the tab is visible again, an overdue step is asked for at once.
  */
 export default class extends Controller {
     static targets = ['advance', 'timerBar', 'timerText', 'roundClock'];
-    static values = { botTurn: Boolean, deadline: Number, timeLimit: Number, roundStarted: Number };
+    static values = {
+        botTurn: Boolean,
+        deadline: Number,
+        botMoveAt: Number,
+        serverNow: Number,
+        timeLimit: Number,
+        roundStarted: Number,
+    };
 
-    // A bot thinks for a random time, so that the game does not feel mechanical.
+    // Games from before the server set the time of the bot move
     static BOT_DELAY_MIN_MS = 3000;
     static BOT_DELAY_MAX_MS = 5000;
 
+    // A short delay after the deadline, so that the server's clock has passed it as well
+    static AFTER_DEADLINE_MS = 300;
+
     connect() {
+        this.clockOffset = this.serverNowValue > 0 ? this.serverNowValue - Date.now() : 0;
+
         if (this.roundStartedValue > 0 && this.hasRoundClockTarget) {
             this.clockInterval = setInterval(() => this.showRoundClock(), 1000);
         }
-        if (this.botTurnValue) {
-            const { BOT_DELAY_MIN_MS: min, BOT_DELAY_MAX_MS: max } = this.constructor;
-            this.timeout = setTimeout(() => this.advance(), min + Math.random() * (max - min));
-        } else if (this.deadlineValue > 0) {
+
+        const dueAt = this.dueAt();
+        if (dueAt !== null) {
+            this.timeout = setTimeout(() => this.advance(), Math.max(0, dueAt - this.now()));
+            this.onVisible = () => {
+                if (document.visibilityState === 'visible' && this.now() >= dueAt) {
+                    this.advance();
+                }
+            };
+            document.addEventListener('visibilitychange', this.onVisible);
+        }
+        if (!this.botTurnValue && this.deadlineValue > 0) {
             this.tick();
             this.interval = setInterval(() => this.tick(), 100);
         }
@@ -29,10 +54,32 @@ export default class extends Controller {
         clearTimeout(this.timeout);
         clearInterval(this.interval);
         clearInterval(this.clockInterval);
+        if (this.onVisible) {
+            document.removeEventListener('visibilitychange', this.onVisible);
+        }
+    }
+
+    // The time of the server, in milliseconds
+    now() {
+        return Date.now() + this.clockOffset;
+    }
+
+    // When to ask the server for the next step, or null when a human player has no time limit
+    dueAt() {
+        if (this.botTurnValue) {
+            if (this.botMoveAtValue > 0) {
+                return this.botMoveAtValue;
+            }
+            const { BOT_DELAY_MIN_MS: min, BOT_DELAY_MAX_MS: max } = this.constructor;
+
+            return this.now() + min + Math.random() * (max - min);
+        }
+
+        return this.deadlineValue > 0 ? this.deadlineValue + this.constructor.AFTER_DEADLINE_MS : null;
     }
 
     showRoundClock() {
-        const seconds = Math.max(0, Math.floor((Date.now() - this.roundStartedValue) / 1000));
+        const seconds = Math.max(0, Math.floor((this.now() - this.roundStartedValue) / 1000));
         const hours = Math.floor(seconds / 3600);
         const minutes = Math.floor((seconds % 3600) / 60);
         const pad = (n) => String(n).padStart(2, '0');
@@ -42,7 +89,7 @@ export default class extends Controller {
     }
 
     tick() {
-        const left = Math.max(0, this.deadlineValue - Date.now());
+        const left = Math.max(0, this.deadlineValue - this.now());
         if (this.hasTimerBarTarget) {
             this.timerBarTarget.style.width = `${Math.min(100, (left / (this.timeLimitValue * 1000)) * 100)}%`;
             this.timerBarTarget.classList.toggle('low', left < 3000);
@@ -52,12 +99,14 @@ export default class extends Controller {
         }
         if (left === 0) {
             clearInterval(this.interval);
-            // A short delay, so that the server's clock has passed the deadline as well.
-            this.timeout = setTimeout(() => this.advance(), 300);
         }
     }
 
     advance() {
+        if (this.advanced) {
+            return;
+        }
+        this.advanced = true;
         this.advanceTarget.requestSubmit();
     }
 }
