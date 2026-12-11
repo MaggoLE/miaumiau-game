@@ -1,0 +1,25 @@
+# Mercure hub on Uberspace 7. run.sh starts it with the settings of the app (shared/.env.local).
+# The same hub settings as .ddev/docker-compose.mercure.yaml, except the keys and the addresses.
+{
+	# The admin API listens on port 2019, which all accounts of the server share.
+	admin off
+}
+
+# All addresses: the web backend of Uberspace connects to an internal address, not to localhost.
+:{$MERCURE_PORT} {
+	mercure {
+		issuer {$MERCURE_ISSUER} {
+			publisher {
+				jwt {env.MERCURE_JWT_SECRET} HS256
+			}
+			subscriber {
+				jwt {env.MERCURE_JWT_SECRET} HS256
+			}
+		}
+		resource_identifier {$MERCURE_AUDIENCE}
+		# The app asks the hub which seats are connected (ONLINE-03).
+		subscriptions
+	}
+
+	respond "Not Found" 404
+}

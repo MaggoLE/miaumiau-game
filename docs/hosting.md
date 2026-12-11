@@ -71,43 +71,67 @@ step, the secrets for GitHub Actions, a deployment and a rollback.
 
 ## Mercure hub on Uberspace
 
-The hub is the binary of the [Mercure releases](https://github.com/dunglas/mercure/releases)
-(Linux x86_64, legacy build or Caddy build), version 1.x as in DDEV.
+The hub is the Caddy build of the
+[Mercure releases](https://github.com/dunglas/mercure/releases), version
+1.1.8 as in DDEV. `deploy/mercure/Caddyfile` has its settings. `deploy/mercure/run.sh`
+starts it with the values of `shared/.env.local`: the port of `MERCURE_URL`,
+`MERCURE_JWT_SECRET`, `MERCURE_JWT_ISSUER` and `MERCURE_JWT_AUDIENCE`. The
+secret is in one place only. The admin API of Caddy is off, because its port
+2019 is shared by all accounts of the server.
 
-1. Download the binary to `~/mercure/` and run it on a local port, for example
-   3000, with the same settings as `.ddev/docker-compose.mercure.yaml`:
-   - `SERVER_NAME=:3000`
-   - `MERCURE_PUBLISHER_JWT_KEY` and `MERCURE_SUBSCRIBER_JWT_KEY`: a new long
-     random secret, the same as `MERCURE_JWT_SECRET` of the app
-   - `MERCURE_TRUSTED_ISSUERS`: the address of the app, the same as
-     `MERCURE_JWT_ISSUER`
-   - `MERCURE_EXTRA_DIRECTIVES`: `resource_identifier
-     https://<domain>/.well-known/mercure`, the same as `MERCURE_JWT_AUDIENCE`.
-     No `cookie_name`: in production both sides use
-     `__Secure-mercure_access_token`. On a second line `subscriptions`: the
-     app asks the hub which players are connected (`ONLINE-03`).
-2. Run the hub as a service that restarts by itself: a file in
-   `~/etc/services.d/` (supervisord).
-3. Forward the path to the hub:
+The commands run on the server.
+
+1. Check that the port of `MERCURE_URL` is free. All accounts of the server
+   share the ports. No output means free:
 
    ```bash
-   uberspace web backend set /.well-known/mercure --http --port 3000
+   ss -tln | grep ':3000 '
    ```
 
-4. Variables of the app in `.env.local`:
+   If the port is taken, choose another one between 1024 and 65535, and change
+   it in `MERCURE_URL` of `shared/.env.local`.
+2. Download the hub:
 
-   ```dotenv
-   MERCURE_URL=http://localhost:3000/.well-known/mercure
-   MERCURE_PUBLIC_URL=https://<domain>/.well-known/mercure
-   MERCURE_JWT_SECRET=<the secret of step 1>
-   MERCURE_JWT_ISSUER=https://<domain>
-   MERCURE_JWT_AUDIENCE=https://<domain>/.well-known/mercure
+   ```bash
+   mkdir -p ~/mercure && cd ~/mercure
+   curl -fsSL -o mercure.tar.gz https://github.com/dunglas/mercure/releases/download/v1.1.8/mercure_Linux_x86_64.tar.gz
+   tar xzf mercure.tar.gz && rm mercure.tar.gz
+   ./mercure version
+   ```
+
+3. Run the hub as a service. Write `~/etc/services.d/mercure.ini`, with the
+   name of the account in place of `<account>`:
+
+   ```ini
+   [program:mercure]
+   command=/var/www/virtual/<account>/miaumiau/current/deploy/mercure/run.sh
+   autostart=yes
+   autorestart=yes
+   startsecs=10
+   ```
+
+   ```bash
+   supervisorctl reread
+   supervisorctl update
+   supervisorctl status mercure
+   ```
+
+   The status must be `RUNNING`. If not: `supervisorctl tail mercure stderr`.
+4. Forward the path to the hub, only for the domain of the game:
+
+   ```bash
+   uberspace web backend set <domain>/.well-known/mercure --http --port 3000
+   uberspace web backend list
    ```
 
 5. Test: open a table in the browser. The network tab must show a request to
    `/.well-known/mercure` with status 200 that stays open. Then start a game
    with two humans and close the tab of one player: the other player sees
    "Verbindung weg" at that seat after at most 10 seconds.
+
+After a change of `deploy/mercure/` or of the Mercure variables in
+`.env.local`, restart the hub: `supervisorctl restart mercure`. A deployment
+does not restart it.
 
 The hub is licensed under the AGPL. Running it unchanged is allowed. Changes
 to the hub itself would have to be published.

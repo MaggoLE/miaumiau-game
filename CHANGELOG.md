@@ -25,6 +25,9 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
 - GitHub Actions runs all checks on every push to `main`, with MariaDB 10.11,
   the version of the server (`.github/workflows/tests.yml`).
 - `public/.htaccess` for Apache on Uberspace 7.
+- `deploy/mercure/`: the settings and the start script of the Mercure hub on
+  Uberspace 7. The script reads the port, the key and the addresses from
+  `.env.local` of the app.
 
 ### Changed
 
