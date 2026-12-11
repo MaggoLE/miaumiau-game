@@ -53,9 +53,10 @@ class Game
 
     /**
      * The newest entries of the game log. Each entry has its number within the round and the seconds
-     * since the round started.
+     * since the round started. An entry of a valid "Miau" call has the key miau with the player ID and
+     * an ID of the entry, so that browsers show the call once. Entries from before have no such key.
      *
-     * @var list<array{number: int, text: string, seconds: int}>
+     * @var list<array{number: int, text: string, seconds: int, miau?: array{player: string, id: string}}>
      */
     #[ORM\Column(type: Types::JSON)]
     private array $log = [];
@@ -283,7 +284,7 @@ class Game
     }
 
     /**
-     * @return list<array{number: int|null, text: string, seconds: int|null}>
+     * @return list<array{number: int|null, text: string, seconds: int|null, miau?: array{player: string, id: string}}>
      */
     public function getLog(): array
     {
@@ -306,14 +307,21 @@ class Game
         $this->roundEndedAt ??= $now;
     }
 
-    public function logAction(string $text, \DateTimeImmutable $now): void
+    /**
+     * @param string|null $miauBy the player ID, when the entry is a valid "Miau" call
+     */
+    public function logAction(string $text, \DateTimeImmutable $now, ?string $miauBy = null): void
     {
         ++$this->roundActions;
-        $this->log[] = [
+        $entry = [
             'number' => $this->roundActions,
             'text' => $text,
             'seconds' => null === $this->roundStartedAt ? 0 : $now->getTimestamp() - $this->roundStartedAt->getTimestamp(),
         ];
+        if (null !== $miauBy) {
+            $entry['miau'] = ['player' => $miauBy, 'id' => bin2hex(random_bytes(4))];
+        }
+        $this->log[] = $entry;
         $this->log = \array_slice($this->log, -self::LOG_SIZE);
     }
 

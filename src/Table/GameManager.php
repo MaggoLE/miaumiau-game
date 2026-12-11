@@ -8,6 +8,7 @@ use App\Game\Bot\SimpleBot;
 use App\Game\Card\Suit;
 use App\Game\GameMatch\GameMatch;
 use App\Game\GameMatch\MatchSettings;
+use App\Game\Round\Call;
 use App\Game\Round\Play;
 use App\Game\Round\Round;
 use App\Game\Round\RoundEvent;
@@ -48,6 +49,36 @@ final readonly class GameManager
             $seats[] = ['id' => 'bot-'.($index + 1), 'name' => $name, 'bot' => true];
         }
 
+        return [$this->createGame($seats, $settings), $humanId];
+    }
+
+    /**
+     * A new match against the same bots, with the same settings. The seats keep their IDs, so the
+     * human player keeps the seat.
+     */
+    public function playAgain(Game $game): Game
+    {
+        $seats = [];
+        foreach ($game->getSeats() as $seat) {
+            $userId = $seat['userId'] ?? null;
+            $seats[] = [
+                'id' => $seat['id'],
+                'name' => $seat['name'],
+                'bot' => $seat['bot'],
+                'user' => null === $userId ? null : $this->entityManager->find(User::class, $userId),
+            ];
+        }
+
+        return $this->createGame($seats, $game->getMatch()->settings);
+    }
+
+    /**
+     * Starts a match with the given seats, in seating order.
+     *
+     * @param list<array{id: string, name: string, bot: bool, user?: User|null}> $seats
+     */
+    public function createGame(array $seats, MatchSettings $settings): Game
+    {
         // The randomizer is stored with the match. Xoshiro256StarStar can be serialized, the default engine cannot.
         $randomizer = new Randomizer(new Xoshiro256StarStar(random_bytes(32)));
         $match = new GameMatch(array_column($seats, 'id'), $settings, RuleBook::standard(), $randomizer);
@@ -58,7 +89,7 @@ final readonly class GameManager
         $this->entityManager->persist($game);
         $this->entityManager->flush();
 
-        return [$game, $humanId];
+        return $game;
     }
 
     public function wishStartSuit(Game $game, string $playerId, Suit $suit): void
@@ -141,6 +172,19 @@ final readonly class GameManager
         $this->entityManager->flush();
     }
 
+    /**
+     * The player ID of a "Miau" call that is right (CALL-01): the player has one card left after the move.
+     * A false call (CALL-03) is not announced.
+     */
+    private function validMiau(RoundEvent $event, Round $round): ?string
+    {
+        if (RoundEvent::CALLED !== $event->type || Call::Mau->value !== ($event->data['call'] ?? null) || null === $event->playerId) {
+            return null;
+        }
+
+        return 1 === $round->state()->player($event->playerId)->handSize() ? $event->playerId : null;
+    }
+
     private function runningRound(Game $game): ?Round
     {
         $round = $game->getMatch()->currentRound();
@@ -171,7 +215,7 @@ final readonly class GameManager
             }
             $line = $this->describer->describe($event, $game);
             if (null !== $line) {
-                $game->logAction($line, $now);
+                $game->logAction($line, $now, $this->validMiau($event, $round));
             }
         }
 

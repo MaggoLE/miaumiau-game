@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mitspielen · Miaumiau{% endblock %}
+
+{% block head %}
+    <meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-refresh-scroll" content="preserve">
+{% endblock %}
+
+{% block body %}
+{# The list reloads when a table opens, fills up or starts. #}
+{{ turbo_stream_from(topic, private: true) }}
+<div class="lobby">
+    <section class="panel">
+        <h1>Offene Tische</h1>
+        {% if tables is empty %}
+            <p class="muted">Gerade wartet kein öffentlicher Tisch auf Mitspieler. Eröffne doch selbst einen.</p>
+        {% else %}
+            <ul class="table-list">
+                {% for table in tables %}
+                    <li>
+                        <div>
+                            <strong>Tisch von {{ table.seats|first.name }}</strong>
+                            <span class="muted">{{ table.seats|length }} von 6 Plätzen besetzt</span>
+                            <span class="muted">{{ include('table/_settings.html.twig', {settings: table.settings}) }}</span>
+                        </div>
+                        {% if table.full %}
+                            <span class="muted">voll</span>
+                        {% else %}
+                            <a class="button" href="{{ path('table_show', {token: table.token}) }}">Ansehen</a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        <p class="muted">Lieber allein spielen? <a href="{{ path('home') }}">Spiel gegen Bots starten</a></p>
+    </section>
+
+    <section class="panel">
+        <h2>Tisch eröffnen</h2>
+        {# Permanent: a live refresh of the list must not reset what the player typed. #}
+        <form method="post" action="{{ path('table_open') }}" class="new-game" id="new-table-form" data-turbo-permanent data-controller="new-game">
+            <input type="hidden" name="_token" value="{{ csrf_token('new-table') }}">
+            {% if app.user %}
+                <p class="playing-as">Du spielst als <strong>{{ app.user.playerName }}</strong>.</p>
+            {% else %}
+                <label>
+                    Dein Nickname
+                    <input type="text" name="nickname" value="{{ nickname }}" maxlength="20" required>
+                </label>
+            {% endif %}
+
+            <fieldset>
+                <legend>Wer darf mitspielen?</legend>
+                <label class="inline"><input type="radio" name="public" value="0" checked> Nur wer den Einladungslink hat</label>
+                <label class="inline"><input type="radio" name="public" value="1"> Alle: Der Tisch steht in der Liste</label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Partie</legend>
+                <label class="inline"><input type="radio" name="mode" value="single_round" checked data-action="new-game#showModeFields"> Einzelrunde</label>
+                <label class="inline"><input type="radio" name="mode" value="round_count" data-action="new-game#showModeFields"> Feste Rundenzahl</label>
+                <label class="inline"><input type="radio" name="mode" value="score_limit" data-action="new-game#showModeFields"> Bis zur Punktgrenze</label>
+                <label data-new-game-target="modeField" data-mode="round_count">
+                    Anzahl Runden
+                    <input type="number" name="roundCount" value="5" min="1" max="50">
+                </label>
+                <label data-new-game-target="modeField" data-mode="score_limit">
+                    Punktgrenze (Strafpunkte)
+                    <input type="number" name="scoreLimit" value="500" min="50" max="5000" step="50">
+                </label>
+            </fieldset>
+
+            <fieldset>
+                <legend>Startspieler</legend>
+                <label class="inline"><input type="radio" name="startPlayer" value="rotate" checked> Reihum</label>
+                <label class="inline"><input type="radio" name="startPlayer" value="random"> Zufällig</label>
+            </fieldset>
+
+            <label>
+                Zeit pro Zug
+                <select name="timeLimit">
+                    {% for seconds in timeLimits %}
+                        <option value="{{ seconds }}" {{ seconds == defaultTimeLimit ? 'selected' }}>{{ seconds }} Sekunden</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <p class="muted">Mit mehreren Menschen hat jeder Zug höchstens 30 Sekunden, damit niemand lange warten muss.</p>
+
+            <button type="submit" class="button primary">Tisch eröffnen</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

@@ -15,14 +15,27 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   After the update, run `ddev restart` once. The table subscribes to its
   topics, and a cookie allows only the table and the own seat. The command
   `app:dev:publish` (dev only) shows a test notice at the newest table.
-- DDEV runs PHP 8.5 instead of 8.6, the highest version on Uberspace. Run
-  `ddev restart` once.
+- Tables for several humans. `/tische` lists the open public tables and has
+  the form to open a table: public or with an invite link only, match mode,
+  start player, 10 to 30 seconds per turn. In the waiting room
+  `/tisch/<token>` players join as guests or with their account. The host adds
+  bots, removes seats, starts the game or closes the table. The lobby and the
+  waiting room update live. The home page links to the tables.
+- When another player or a bot calls "Miau", a short notice shows the call
+  at the table and hides after 2 seconds.
+- At the end of a match: "Noch eine Partie" starts the next match with the
+  same settings. Against bots it starts at once. At a table for several
+  humans it opens a new waiting room with the same bots, and the other
+  players see "Zur neuen Partie". "Andere Einstellungen" (games against bots)
+  leads to the form, and "Zur Lobby" to the tables.
 - `docs/hosting.md`: requirements of the live system, setup on Uberspace with
   the Mercure hub, and the changes for a webspace without long-running
   processes (polling instead of Mercure).
 
 ### Changed
 
+- DDEV runs PHP 8.5 instead of 8.6, the highest version on Uberspace. Run
+  `ddev restart` once.
 - Rules `ONLINE-01` and `ONLINE-03` for tables with two or more humans: the
   turn time limit is required and at most 30 seconds, and a player who loses
   the connection has a grace period of 60 seconds before the player is out.

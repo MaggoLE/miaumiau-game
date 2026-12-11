@@ -1,0 +1,3 @@
+{# Short German summary of the settings of a table. Variable: settings #}
+{%- set modes = {single_round: 'Einzelrunde', round_count: settings.roundCount ~ ' Runden', score_limit: 'bis ' ~ settings.scoreLimit ~ ' Strafpunkte'} -%}
+{{ modes[settings.mode] }} · {{ settings.turnTimeLimit }} Sekunden pro Zug · Startspieler {{ settings.startPlayer == 'random' ? 'zufällig' : 'reihum' }}

@@ -31,3 +31,8 @@ services:
 when@test:
     parameters:
         app.avatar_dir: '%kernel.project_dir%/var/test/avatars'
+    services:
+        # Records the Mercure updates instead of sending them to a hub.
+        App\Tests\Stub\RecordingHub:
+            decorates: mercure.hub.default
+            arguments: ['@.inner']

@@ -21,6 +21,11 @@ with a nickname or with an account. Real-time multiplayer is planned (see
 
 ## Features
 
+- Tables for several humans (`/tische`): open a table, invite with a link or
+  list it as public, join as a guest or with an account, fill free seats with
+  bots, start. The lobby and the waiting room update live over Mercure.
+- A short notice when another player calls "Miau". At the end of a match:
+  play again with the same settings, change the settings, or go to the lobby.
 - Rules page `/spielregeln` with the rules in plain German, for guests and
   players.
 - New game form: nickname, number of bots (default 2) and their names, match

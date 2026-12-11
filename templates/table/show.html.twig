@@ -1,0 +1,101 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tisch von {{ table.seats|first.name ?? '…' }} · Miaumiau{% endblock %}
+
+{% block head %}
+    <meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-refresh-scroll" content="preserve">
+{% endblock %}
+
+{% block body %}
+{# The page reloads for everybody at the table when a player joins or leaves, and when the game starts. #}
+{{ turbo_stream_from(topic, private: true) }}
+{% set isHost = seatId is not null and seatId == table.hostSeatId %}
+<section class="panel waiting-table">
+    {% if table.closed %}
+        <h1>Tisch geschlossen</h1>
+        <p>Wer den Tisch eröffnet hat, ist gegangen. <a href="{{ path('table_lobby') }}">Zu den offenen Tischen</a></p>
+    {% elseif table.started %}
+        <h1>Das Spiel läuft schon</h1>
+        <p>An diesem Tisch wird schon gespielt. <a href="{{ path('table_lobby') }}">Zu den offenen Tischen</a></p>
+    {% else %}
+        <h1>Tisch von {{ table.seats|first.name }}</h1>
+        <p class="muted">{{ include('table/_settings.html.twig', {settings: table.settings}) }} · {{ table.public ? 'öffentlich' : 'nur mit Einladungslink' }}</p>
+
+        <h2>Plätze ({{ table.seats|length }} von 6)</h2>
+        <ol class="seat-list">
+            {% for seat in table.seats %}
+                <li>
+                    <span>
+                        {{ seat.name }}
+                        {% if loop.first %}<span class="tag">Gastgeber</span>{% endif %}
+                        {% if seat.bot %}<span class="tag">Bot</span>{% endif %}
+                        {% if seat.id == seatId %}<span class="tag tag-you">Du</span>{% endif %}
+                    </span>
+                    {% if isHost and not loop.first %}
+                        <form method="post" action="{{ path('table_remove_seat', {token: table.token}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('game-table') }}">
+                            <input type="hidden" name="seat" value="{{ seat.id }}">
+                            <button type="submit" class="link-button">{{ seat.bot ? 'Bot entfernen' : 'Vom Tisch nehmen' }}</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+
+        {% if seatId is not null %}
+            <div class="invite" data-controller="clipboard">
+                <label>
+                    Einladungslink: Schicke ihn an deine Mitspieler.
+                    <input type="text" readonly value="{{ url('table_show', {token: table.token}) }}" data-clipboard-target="source">
+                </label>
+                <button type="button" class="button" data-action="clipboard#copy" data-clipboard-target="button">Link kopieren</button>
+            </div>
+        {% endif %}
+
+        {% if isHost %}
+            <div class="host-actions">
+                {% if not table.full %}
+                    <form method="post" action="{{ path('table_add_bot', {token: table.token}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('game-table') }}">
+                        <button type="submit" class="button">Bot dazusetzen</button>
+                    </form>
+                {% endif %}
+                <form method="post" action="{{ path('table_start', {token: table.token}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('game-table') }}">
+                    <button type="submit" class="button primary" {{ table.seats|length < 2 ? 'disabled' }}>Spiel starten</button>
+                </form>
+            </div>
+            {% if table.seats|length < 2 %}
+                <p class="muted">Zum Starten braucht der Tisch mindestens zwei Plätze.</p>
+            {% endif %}
+        {% elseif seatId is not null %}
+            <p>Warte, bis {{ table.seats|first.name }} das Spiel startet. Die Seite geht dann von selbst zum Spieltisch.</p>
+        {% endif %}
+
+        {% if seatId is null %}
+            {% if table.full %}
+                <p>Der Tisch ist voll.</p>
+            {% else %}
+                <form method="post" action="{{ path('table_join', {token: table.token}) }}" class="join-form" data-turbo-permanent id="join-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('game-table') }}">
+                    {% if app.user %}
+                        <p class="playing-as">Du spielst als <strong>{{ app.user.playerName }}</strong>.</p>
+                    {% else %}
+                        <label>
+                            Dein Nickname
+                            <input type="text" name="nickname" value="{{ nickname }}" maxlength="20" required>
+                        </label>
+                    {% endif %}
+                    <button type="submit" class="button primary">Mitspielen</button>
+                </form>
+            {% endif %}
+        {% else %}
+            <form method="post" action="{{ path('table_leave', {token: table.token}) }}" class="leave-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('game-table') }}">
+                <button type="submit" class="link-button">{{ isHost ? 'Tisch schließen' : 'Tisch verlassen' }}</button>
+            </form>
+        {% endif %}
+    {% endif %}
+</section>
+{% endblock %}

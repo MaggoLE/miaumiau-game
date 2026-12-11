@@ -94,10 +94,33 @@ The `Game` entity stores one match:
 - `turnDeadline`: end of the current human turn, or null when there is no time
   limit or a bot is on turn.
 - `log`: the last 40 log entries, each with `number`, `text` and `seconds`.
+  The entry of a right "Miau" call (`CALL-01`) also has `miau` with the
+  player ID and an entry ID. `miau_controller.js` shows such a call of
+  another player for 2 seconds, once per tab: the tab keeps the shown IDs in
+  `sessionStorage`. On the first visit of a game, older calls are not shown.
 - `roundStartedAt`, `roundEndedAt`, `roundActions`: time and action count of
   the current round.
 - `version`: optimistic locking. Two requests that change the same game at the
   same time cannot both win.
+
+The `GameTable` entity is a table for several humans before the game starts:
+
+- `token`: the address of the table, `/tisch/<token>`. It is random, so only
+  people with the invite link, or people who find a public table in the
+  lobby, can join.
+- `status`: `waiting`, `started` or `closed`. The table closes when the host
+  leaves before the start.
+- `seats`: JSON list of `{id, name, bot, userId}`. The first seat is the host.
+  At the start the seats become the seats of the `Game`, with the same IDs.
+- `settings`: the `cfg.*` values of the match.
+- `game`: the game after the start.
+- `next`: the table of the next match. At the end of a match, the first
+  player who clicks "Noch eine Partie" opens it, with the same settings and
+  bots, and becomes its host. The other players then see "Zur neuen Partie"
+  and join it with one click.
+- `version`: optimistic locking, as in `Game`.
+
+The lobby lists public waiting tables that changed in the last hour.
 
 Migrations are in `src/Migrations/`.
 
@@ -116,6 +139,16 @@ Migrations are in `src/Migrations/`.
   of view of one player. The other players' hands stay hidden until the round
   ends.
 - `Request\NewGameRequest` maps and validates the new game form.
+- `TableManager` opens a `GameTable`, seats players and bots, and starts the
+  game with `GameManager::createGame()`. Only the host adds or removes seats
+  and starts. A refused action throws `TableRefused` with a German message.
+  `ONLINE-01` is checked again at the start.
+- `Request\NewTableRequest` maps and validates the form to open a table. It
+  allows 10 to 30 seconds per turn and has no "off" (`ONLINE-01`).
+- `LiveUpdates` publishes a Turbo Stream `refresh` to the topic of a waiting
+  table and, for a public table, to the lobby. Each browser then loads the
+  page again and gets the view of its own seat. A failed publication is logged
+  and does not undo the action.
 
 The clock comes from `Psr\Clock\ClockInterface`, so tests can control the time.
 
@@ -281,9 +314,30 @@ The firewall in `config/packages/security.yaml` uses `form_login`,
 `remember_me` (30 days) and `login_throttling` (5 attempts per minute).
 `/admin` needs `ROLE_ADMIN`, `/profil` needs a login.
 
-The session holds the player ID per game (`players`). A request for a game
+The session holds the player ID per game (`players`) and the seat ID per
+waiting table (`tables`, by token). At a game that started from a table,
+`GameController` also finds the seat through `tables`. A logged-in player
+finds the seat through the account on every device. A request for a game
 that is not in the session gets status 403. The session also remembers the
 nickname, the bot count and the bot names for the next new game.
+
+### Tables for several humans
+
+`TableController`:
+
+- `/tische`: the lobby with the public waiting tables and the form to open a
+  table.
+- `/tisch/<token>`: the waiting room. It shows the seats and the invite link.
+  The host adds bots, removes seats, starts the game or closes the table.
+  Other players join with a nickname or with their account, or leave. After
+  the start, a player of the table goes on to the game.
+
+All POST actions need the CSRF token `game-table` (`new-table` to open).
+
+At the end of a match, `POST /spiel/<id>/nochmal` (`game_play_again`) starts
+the next match. Against bots, the next match starts at once with the same
+seats and settings (`GameManager::playAgain()`). At a game from a table, it
+opens or joins the next waiting table (`TableManager::playAgain()`).
 
 ## Real-time updates (Mercure)
 
@@ -307,6 +361,15 @@ The server sends updates to the browsers at a table over a Mercure hub
   hub trusts this issuer and uses this audience as `resource_identifier`, so
   every address of the app (ddev.site, 127.0.0.1) gives the same audience.
 - Notices from the server go into `#live-notices` above the table.
+- The lobby (`urn:miaumiau:lobby`) and each waiting table
+  (`urn:miaumiau:table:<id>`) have a topic. Their pages use
+  `turbo-refresh-method` `morph`, so a refresh keeps the scroll position. The
+  forms on these pages are `data-turbo-permanent`, so a refresh does not reset
+  what a player types.
+- Browsers only draw a page while its tab is visible. A refresh of a tab in
+  the background shows when the player comes back to the tab.
+- In tests, `App\Tests\Stub\RecordingHub` replaces the hub
+  (`config/services.yaml`, `when@test`) and records the updates.
 
 ## Browser (`templates/`, `assets/`)
 

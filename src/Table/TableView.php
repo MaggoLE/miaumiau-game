@@ -81,6 +81,11 @@ final readonly class TableView
                 array_reverse($game->getLog()),
             ),
             'roundClock' => $this->roundClock($game),
+            // "Miau" calls of the other players, for the short notice at the table
+            'miau' => array_values(array_map(
+                fn (array $entry): array => ['id' => $entry['miau']['id'], 'name' => $game->seatName($entry['miau']['player'])],
+                array_filter($game->getLog(), static fn (array $entry): bool => isset($entry['miau']) && $entry['miau']['player'] !== $viewerId),
+            )),
             'result' => null === $result ? null : [
                 'winner' => $game->seatName($result->winnerId),
                 'iWon' => $result->winnerId === $viewerId,

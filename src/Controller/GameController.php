@@ -9,7 +9,10 @@ use App\Game\Card\Suit;
 use App\Game\Round\Call;
 use App\Game\Round\IllegalMove;
 use App\Game\Round\Play;
+use App\Repository\GameTableRepository;
 use App\Table\GameManager;
+use App\Table\TableManager;
+use App\Table\TableRefused;
 use App\Table\TableTopics;
 use App\Table\TableView;
 use App\Table\TimeIsUp;
@@ -29,6 +32,7 @@ final class GameController extends AbstractController
 {
     public function __construct(
         private readonly GameManager $manager,
+        private readonly GameTableRepository $tables,
     ) {
     }
 
@@ -37,10 +41,55 @@ final class GameController extends AbstractController
     {
         $playerId = $this->playerId($game, $request);
 
+        $gameTable = $this->tables->findOneByGame($game);
+
         return $this->render('game/show.html.twig', [
             'table' => $view->build($game, $playerId),
             'topics' => TableTopics::forViewer($game, $playerId),
+            // What the buttons at the end of the match offer
+            'playAgain' => [
+                'atTable' => null !== $gameTable,
+                'nextBy' => $gameTable?->getNext()?->getSeats()[0]['name'] ?? null,
+                'nextOpen' => $gameTable?->getNext()?->isWaiting() ?? false,
+            ],
         ]);
+    }
+
+    /**
+     * Another match with the same settings: against the same bots at once, or at a new waiting table
+     * for a game of several humans.
+     */
+    #[Route('/nochmal', name: 'game_play_again', methods: ['POST'])]
+    public function playAgain(#[MapEntity] Game $game, Request $request, TableManager $tableManager): Response
+    {
+        $playerId = $this->playerId($game, $request);
+        if (!$game->getMatch()->isOver() || $game->isBot($playerId)) {
+            return $this->backToTable($game);
+        }
+
+        $session = $request->getSession();
+        $gameTable = $this->tables->findOneByGame($game);
+        if (null === $gameTable) {
+            $next = $this->manager->playAgain($game);
+            $session->set('players', [...$session->get('players', []), (string) $next->getId() => $playerId]);
+
+            return $this->redirectToRoute('game_show', ['id' => $next->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        $user = $this->getUser();
+        $nextToken = $gameTable->getNext()?->getToken();
+        $knownSeat = null === $nextToken ? null : ($session->get('tables', [])[$nextToken] ?? null);
+        if (null === $knownSeat || !$gameTable->getNext()?->hasSeat($knownSeat)) {
+            try {
+                [$next, $seatId] = $tableManager->playAgain($gameTable, $game->seatName($playerId), $user instanceof User ? $user : null);
+            } catch (TableRefused $e) {
+                return $this->backToTable($game, $e->getMessage());
+            }
+            $session->set('tables', [...$session->get('tables', []), $next->getToken() => $seatId]);
+            $nextToken = $next->getToken();
+        }
+
+        return $this->redirectToRoute('table_show', ['token' => $nextToken], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/legen', name: 'game_play', methods: ['POST'])]
@@ -128,11 +177,16 @@ final class GameController extends AbstractController
     }
 
     /**
-     * The seat of the viewer: from the session of a guest, or from the account.
+     * The seat of the viewer: from the session of a guest, from the waiting table the guest joined, or from the account.
      */
     private function playerId(Game $game, Request $request): string
     {
-        $playerId = $request->getSession()->get('players', [])[(string) $game->getId()] ?? null;
+        $session = $request->getSession();
+        $playerId = $session->get('players', [])[(string) $game->getId()] ?? null;
+        if (!\is_string($playerId) && [] !== $session->get('tables', [])) {
+            $token = $this->tables->findOneByGame($game)?->getToken();
+            $playerId = null === $token ? null : ($session->get('tables')[$token] ?? null);
+        }
         $user = $this->getUser();
         if (!\is_string($playerId) && $user instanceof User) {
             $playerId = $game->seatOfUser($user);

@@ -12,7 +12,7 @@ trait ResetsDatabase
     private static function resetDatabase(): void
     {
         $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
-        foreach (['game_participant', 'game', 'login_event', '`user`'] as $table) {
+        foreach (['game_table', 'game_participant', 'game', 'login_event', '`user`'] as $table) {
             $connection->executeStatement('DELETE FROM '.$table);
         }
     }

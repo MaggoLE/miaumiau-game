@@ -161,6 +161,106 @@ final class GameControllerTest extends WebTestCase
         self::assertSame(['S8'], $this->hand($game, 'bot-1'));
     }
 
+    public function testAMiauCallOfABotIsAnnounced(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $this->arrange($game, static function (RoundState $state): void {
+            $state->current = $state->indexOf('bot-1');
+            $state->player('bot-1')->hand = Card::listFromCodes('H9', 'S8');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->post('/spiel/'.$game->getId().'/weiter');
+        $crawler = $this->client->request('GET', '/spiel/'.$game->getId());
+
+        $calls = json_decode((string) $crawler->filter('[data-controller=miau]')->attr('data-miau-calls-value'), true);
+        self::assertCount(1, $calls);
+        self::assertSame('Minka', $calls[0]['name']);
+        self::assertSelectorExists('#toasts');
+    }
+
+    public function testTheOwnMiauCallIsNotAnnounced(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('H9', 'S8');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'mau']);
+        $crawler = $this->client->request('GET', '/spiel/'.$game->getId());
+
+        self::assertStringContainsString('„Miau!“', $crawler->filter('.log, .history, body')->last()->text());
+        self::assertSame('[]', $crawler->filter('[data-controller=miau]')->attr('data-miau-calls-value'));
+    }
+
+    public function testOnlyARightMiauCallIsMarkedForTheNotice(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $me = $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('H9', 'S8', 'C7');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        // CALL-03: "Miau" with two cards left is a false call.
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'mau']);
+
+        $calls = array_filter($this->reload($game)->getLog(), static fn (array $entry): bool => str_contains($entry['text'], '„Miau!“'));
+        self::assertCount(1, $calls);
+        self::assertArrayNotHasKey('miau', array_values($calls)[0]);
+        self::assertCount(5, $this->hand($game, $me), 'The false call costs 3 cards.');
+    }
+
+    public function testARightMiauCallIsMarkedForTheNotice(): void
+    {
+        $game = $this->createGame(bots: 1);
+        $me = $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('H9', 'S8');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'mau']);
+
+        $calls = array_values(array_filter($this->reload($game)->getLog(), static fn (array $entry): bool => isset($entry['miau'])));
+        self::assertCount(1, $calls);
+        self::assertSame($me, $calls[0]['miau']['player']);
+    }
+
+    public function testPlayAgainAgainstTheSameBots(): void
+    {
+        $game = $this->createGame(bots: 2, timeLimit: 0, botNames: ['Felix', 'Luna']);
+        $this->arrange($game, static function (RoundState $state, string $me): void {
+            $state->player($me)->hand = Card::listFromCodes('H9');
+            $state->discardPile = [Card::fromCode('H10')];
+        });
+        $this->post('/spiel/'.$game->getId().'/legen', ['play' => 'H9', 'call' => 'maumau']);
+        $crawler = $this->client->request('GET', '/spiel/'.$game->getId());
+        self::assertSelectorTextContains('.winner', 'Partie gewonnen von Anna');
+        self::assertSame(['Noch eine Partie', 'Andere Einstellungen', 'Zur Lobby'], $crawler->filter('.play-again .button')->each(static fn ($button): string => trim($button->text())));
+
+        $this->post('/spiel/'.$game->getId().'/nochmal');
+        self::assertResponseRedirects();
+        $next = $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.winner');
+
+        $games = $this->entityManager()->getRepository(Game::class)->findBy([], ['createdAt' => 'ASC']);
+        self::assertCount(2, $games);
+        self::assertSame(['Anna', 'Felix', 'Luna'], array_column($games[1]->getSeats(), 'name'));
+        self::assertNull($games[1]->getMatch()->settings->turnTimeLimit);
+        self::assertStringContainsString((string) $games[1]->getId(), $next->getUri());
+    }
+
+    public function testPlayAgainNeedsAFinishedMatch(): void
+    {
+        $game = $this->createGame();
+
+        $this->post('/spiel/'.$game->getId().'/nochmal');
+
+        self::assertResponseRedirects('/spiel/'.$game->getId());
+        self::assertCount(1, $this->entityManager()->getRepository(Game::class)->findAll());
+    }
+
     public function testTimeIsUp(): void
     {
         $game = $this->createGame();

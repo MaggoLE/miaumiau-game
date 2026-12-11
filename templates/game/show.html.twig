@@ -6,6 +6,8 @@
     {# Real-time updates of the table (Mercure). The cookie that this sets allows only these topics. #}
     {{ turbo_stream_from(topics, private: true) }}
     <div id="live-notices" class="live-notices" aria-live="polite"></div>
+    {# Short notices such as a "Miau" call of another player (miau_controller.js). Permanent, so that a refresh does not cut a notice short. #}
+    <div id="toasts" class="toasts" aria-live="polite" data-turbo-permanent></div>
     <turbo-frame id="table">
         {{ include('game/_table.html.twig') }}
     </turbo-frame>

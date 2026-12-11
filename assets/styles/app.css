@@ -201,6 +201,46 @@ img.avatar { object-fit: cover; background: #dfe5e8; }
 .admin-stats dt { color: var(--muted); font-size: .85rem; }
 .admin-stats dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
 
+/* End of a match */
+
+.play-again { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin: .6rem 0; }
+.play-again form { margin: 0; }
+
+/* Short notices at the table */
+
+.toasts { position: fixed; top: 4.5rem; left: 50%; transform: translateX(-50%); z-index: 50; display: grid; gap: .5rem; pointer-events: none; }
+.toast {
+    margin: 0; padding: .7rem 1.4rem; border-radius: 999px; background: var(--gold); color: #1b1b1b;
+    font-size: 1.15rem; font-weight: 700; box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+    animation: toast-in .2s ease-out; transition: opacity .4s, transform .4s;
+}
+.toast-hide { opacity: 0; transform: translateY(-.5rem); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-.5rem); } }
+
+/* Tables for several humans */
+
+.lobby { max-width: 72rem; margin: 2rem auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.table-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; }
+.table-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem .8rem; background: #f1f4f5; border-radius: 8px; }
+.table-list li > div { display: grid; gap: .15rem; }
+.waiting-table { max-width: 44rem; margin: 2rem auto; }
+.seat-list { display: grid; gap: .4rem; padding-left: 1.4rem; }
+.seat-list li > span { margin-right: .6rem; }
+.seat-list form { display: inline; }
+.tag { display: inline-block; margin-left: .3rem; padding: 0 .4rem; border-radius: 4px; background: #e3e8ea; font-size: .8rem; font-weight: 600; }
+.tag-you { background: var(--gold); }
+.invite { display: flex; gap: .6rem; align-items: end; margin: 1rem 0; }
+.invite label { flex: 1; }
+.invite input { width: 100%; }
+.host-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 0; }
+.host-actions form, .leave-form, .join-form { margin: 0; }
+.join-form { display: grid; gap: .6rem; max-width: 24rem; margin-top: 1rem; }
+.home-tables { margin-top: 1.25rem; }
+@media (max-width: 760px) {
+    .lobby { grid-template-columns: minmax(0, 1fr); }
+    .invite { flex-direction: column; align-items: stretch; }
+}
+
 /* Rules */
 
 .rules { max-width: 72rem; margin: 2rem auto; display: grid; grid-template-columns: 15rem 1fr; gap: 1.25rem; align-items: start; }
