@@ -83,6 +83,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private bool $disabled = false;
 
+    /** The last sign of life of an open page of the player, see Presence */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $lastSeenAt = null;
+
+    /** The running game on the page that sent the last sign of life */
+    #[ORM\Column(length: 36, nullable: true)]
+    private ?string $presenceGameId = null;
+
+    /** The lobby lists the player with the online status. The player can turn it off in the profile. */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $showPresence = true;
+
     public function __construct(\DateTimeImmutable $createdAt, ?Avatar $avatar = null)
     {
         $this->id = Uuid::v7();
@@ -255,6 +267,32 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setAvatarUploadAllowed(bool $allowed): void
     {
         $this->avatarUploadAllowed = $allowed;
+    }
+
+    public function getLastSeenAt(): ?\DateTimeImmutable
+    {
+        return $this->lastSeenAt;
+    }
+
+    public function getPresenceGameId(): ?string
+    {
+        return $this->presenceGameId;
+    }
+
+    public function setPresence(?\DateTimeImmutable $lastSeenAt, ?string $gameId): void
+    {
+        $this->lastSeenAt = $lastSeenAt;
+        $this->presenceGameId = $gameId;
+    }
+
+    public function isShowPresence(): bool
+    {
+        return $this->showPresence;
+    }
+
+    public function setShowPresence(bool $showPresence): void
+    {
+        $this->showPresence = $showPresence;
     }
 
     /**

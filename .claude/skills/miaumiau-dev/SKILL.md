@@ -94,6 +94,10 @@ the table in every browser that has the table open.
 - A role change or a change of the login name ends the other sessions of the
   user.
 - A property added to a class of `src/Game/` is uninitialized in stored games.
+- The in-app browser sends no `sendBeacon()` when its navigate tool leaves a
+  page, so a closed page does not turn the player offline at once. Check
+  the "gone" request by calling `navigator.sendBeacon()` in the page, or
+  wait 60 seconds for the timeout.
 - After `ddev restart` the app port changes and guest sessions are gone:
   start a new game.
 - Mercure 1.x: tokens need `iss` and `aud`. A 401 from the hub with a valid

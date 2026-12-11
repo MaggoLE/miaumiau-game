@@ -95,11 +95,14 @@ The `Game` entity stores one match:
   limit or a bot is on turn.
 - `log`: the last 40 log entries, each with `number`, `text` and `seconds`.
   The entry of a right "Miau" call (`CALL-01`) also has `miau` with the
-  player ID and an entry ID. `miau_controller.js` shows such a call of
+  player ID and an entry ID. `toasts_controller.js` shows such a call of
   another player for 2 seconds, once per tab: the tab keeps the shown IDs in
   `sessionStorage`. On the first visit of a game, older calls are not shown.
 - `roundStartedAt`, `roundEndedAt`, `roundActions`: time and action count of
   the current round.
+- `departures`: the players who left a table of several humans after the end
+  of the match, with `to` (`lobby` or `next` for the table of the next match)
+  and an ID. Null in games without departures.
 - `version`: optimistic locking. Two requests that change the same game at the
   same time cannot both win.
 
@@ -334,10 +337,40 @@ nickname, the bot count and the bot names for the next new game.
 
 All POST actions need the CSRF token `game-table` (`new-table` to open).
 
+At the end of a match at a table of several humans, "Zur Lobby" is
+`POST /spiel/<id>/verlassen` (`game_leave`). It records the departure, and the
+other players see it at once: as a short notice and as a line in the result
+box. Going to the table of the next match is a departure as well.
+
 At the end of a match, `POST /spiel/<id>/nochmal` (`game_play_again`) starts
 the next match. Against bots, the next match starts at once with the same
 seats and settings (`GameManager::playAgain()`). At a game from a table, it
 opens or joins the next waiting table (`TableManager::playAgain()`).
+
+### Online status in the lobby
+
+The lobby lists the registered players (verified, not blocked) with a dot:
+green for available, orange for in a game, red for offline. Only logged-in
+players see the names. Guests see how many listed players are online. A player turns the list entry off in the profile
+(`User::showPresence`, `POST /profil/online-status`).
+
+- Every page of a logged-in player sends a sign of life to
+  `POST /anwesenheit` (`PresenceController`, `presence_controller.js`): when
+  the page opens, every `Presence::PING_SECONDS` (25) seconds, and when the
+  tab is visible again. The page of a running game sends the game ID.
+  `User::lastSeenAt` and `User::presenceGameId` store it.
+- `Presence::status()`: offline without a sign of life for
+  `Presence::ONLINE_SECONDS` (60) seconds, in a game when the last sign came
+  from a running game in which the player has a seat, else available. A
+  waiting room counts as available.
+- When the page closes (`pagehide`), the browser sends a last sign with
+  `navigator.sendBeacon()`, and the player is offline at once. A logout
+  makes the player offline at once as well (`Security\PresenceOnLogout`),
+  because the page stays open. Without a last sign,
+  for example after a crash, the player turns offline after 60 seconds.
+- When the status of a listed player changes, the lobby gets a refresh. The
+  lobby also loads again every 25 seconds while it is visible
+  (`periodic_refresh_controller.js`), because a timeout sends no update.
 
 ## Real-time updates (Mercure)
 
@@ -361,6 +394,17 @@ The server sends updates to the browsers at a table over a Mercure hub
   hub trusts this issuer and uses this audience as `resource_identifier`, so
   every address of the app (ddev.site, 127.0.0.1) gives the same audience.
 - Notices from the server go into `#live-notices` above the table.
+- After every move at a table with two or more humans, `GameController`
+  publishes a Turbo Stream `refresh` to the table topic. Each browser then
+  loads the table again with the view of its own seat. The refresh carries
+  the `X-Turbo-Request-Id` of the move, so the browser that made the move
+  ignores it: that browser follows the redirect. The game page replaces the
+  page instead of morphing it, so that `table_controller.js` starts again
+  with the new deadline. A game against bots publishes nothing.
+- Every browser at the table asks for the bot move and for the timeout
+  (`POST /spiel/<id>/weiter`). The form sends the `version` of the game that
+  the browser shows. A request with an older version does nothing, so the
+  bot moves only once.
 - The lobby (`urn:miaumiau:lobby`) and each waiting table
   (`urn:miaumiau:table:<id>`) have a topic. Their pages use
   `turbo-refresh-method` `morph`, so a refresh keeps the scroll position. The

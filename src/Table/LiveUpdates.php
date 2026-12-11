@@ -33,17 +33,27 @@ final readonly class LiveUpdates
     }
 
     /**
-     * Everybody at the game table loads the page again, for example to see that a new match is open.
+     * The lobby loads again, for example when a player comes online.
      */
-    public function gameChanged(Game $game): void
+    public function lobbyChanged(): void
     {
-        $this->refresh(TableTopics::table($game));
+        $this->refresh(TableTopics::lobby());
     }
 
-    private function refresh(string $topic): void
+    /**
+     * Everybody at the game table loads the page again, for example after a move or to see that a new
+     * match is open. Turbo ignores the refresh in the browser that sent the request with the given ID,
+     * because that browser loads the page anyway.
+     */
+    public function gameChanged(Game $game, ?string $requestId = null): void
+    {
+        $this->refresh(TableTopics::table($game), $requestId);
+    }
+
+    private function refresh(string $topic, ?string $requestId = null): void
     {
         try {
-            $this->hub->publish(new Update($topic, TurboStream::refresh(), private: true));
+            $this->hub->publish(new Update($topic, TurboStream::refresh($requestId), private: true));
         } catch (ExceptionInterface $e) {
             $this->logger->warning('Mercure update to {topic} failed: {message}', ['topic' => $topic, 'message' => $e->getMessage(), 'exception' => $e]);
         }

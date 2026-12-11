@@ -8,7 +8,7 @@
      data-table-time-limit-value="{{ t.timeLimit ?? 0 }}"
      data-table-round-started-value="{{ t.roundClock and t.roundClock.running ? t.roundClock.startedAt : 0 }}">
 
-    <div data-controller="miau" data-miau-game-value="{{ t.gameId }}" data-miau-calls-value="{{ t.miau|json_encode }}" hidden></div>
+    <div data-controller="toasts" data-toasts-game-value="{{ t.gameId }}" data-toasts-notices-value="{{ t.notices|json_encode }}" hidden></div>
 
     {% for message in app.flashes('table') %}
         <p class="flash">{{ message }}</p>
@@ -195,6 +195,11 @@
 
                 {% if t.matchOver %}
                     <p class="winner">🏆 Partie gewonnen von <strong>{{ t.winners|join(', ') }}</strong></p>
+                    {% if t.departures %}
+                        <ul class="departures">
+                            {% for text in t.departures %}<li>{{ text }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
                     {% if playAgain.atTable and playAgain.nextOpen %}
                         <p>{{ playAgain.nextBy }} hat schon einen Tisch für die nächste Partie eröffnet.</p>
                     {% endif %}
@@ -206,7 +211,14 @@
                         {% if not playAgain.atTable %}
                             <a href="{{ path('home') }}" class="button" data-turbo-frame="_top">Andere Einstellungen</a>
                         {% endif %}
-                        <a href="{{ path('table_lobby') }}" class="button" data-turbo-frame="_top">Zur Lobby</a>
+                        {% if playAgain.atTable %}
+                            <form method="post" action="{{ path('game_leave', {id: t.gameId}) }}" data-turbo-frame="_top">
+                                <input type="hidden" name="_token" value="{{ csrf_token('table') }}">
+                                <button type="submit" class="button">Zur Lobby</button>
+                            </form>
+                        {% else %}
+                            <a href="{{ path('table_lobby') }}" class="button" data-turbo-frame="_top">Zur Lobby</a>
+                        {% endif %}
                     </div>
                     <p class="muted">„Noch eine Partie“ spielt mit denselben Einstellungen{{ playAgain.atTable ? ' und Bots. Die anderen sehen einen Knopf, um sich dazuzusetzen.' : ' gegen dieselben Bots.' }}</p>
                 {% else %}
@@ -224,5 +236,6 @@
 
     <form method="post" action="{{ path('game_advance', {id: t.gameId}) }}" data-table-target="advance" hidden>
         <input type="hidden" name="_token" value="{{ csrf_token('table') }}">
+        <input type="hidden" name="version" value="{{ t.version }}">
     </form>
 </div>

@@ -173,9 +173,9 @@ final class GameControllerTest extends WebTestCase
         $this->post('/spiel/'.$game->getId().'/weiter');
         $crawler = $this->client->request('GET', '/spiel/'.$game->getId());
 
-        $calls = json_decode((string) $crawler->filter('[data-controller=miau]')->attr('data-miau-calls-value'), true);
+        $calls = json_decode((string) $crawler->filter('[data-controller=toasts]')->attr('data-toasts-notices-value'), true);
         self::assertCount(1, $calls);
-        self::assertSame('Minka', $calls[0]['name']);
+        self::assertSame('Minka sagt „Miau“!', $calls[0]['text']);
         self::assertSelectorExists('#toasts');
     }
 
@@ -191,7 +191,7 @@ final class GameControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/spiel/'.$game->getId());
 
         self::assertStringContainsString('„Miau!“', $crawler->filter('.log, .history, body')->last()->text());
-        self::assertSame('[]', $crawler->filter('[data-controller=miau]')->attr('data-miau-calls-value'));
+        self::assertSame('[]', $crawler->filter('[data-controller=toasts]')->attr('data-toasts-notices-value'));
     }
 
     public function testOnlyARightMiauCallIsMarkedForTheNotice(): void

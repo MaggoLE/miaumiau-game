@@ -11,7 +11,9 @@
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
     </head>
-    <body data-controller="password-visibility">
+    {# A logged-in player sends signs of life for the online status in the lobby (presence_controller.js). #}
+    <body data-controller="password-visibility{{ app.user ? ' presence' }}"
+          {%- if app.user %} data-presence-url-value="{{ path('presence') }}" data-presence-token-value="{{ csrf_token('presence') }}" data-presence-interval-value="{{ constant('App\\Account\\Presence::PING_SECONDS') }}" data-presence-game-value="{% block presence_game %}{% endblock %}"{% endif %}>
         <header class="site-header">
             <a href="{{ path('home') }}" class="logo" data-turbo-frame="_top">Miau<span>miau</span></a>
             <nav class="account-nav">

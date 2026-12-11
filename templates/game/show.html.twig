@@ -2,11 +2,19 @@
 
 {% block title %}Miaumiau: Spieltisch{% endblock %}
 
+{% block head %}
+    {# A refresh after the move of another player keeps the scroll position. The page is replaced, not
+       morphed, so that the Stimulus controllers start again with the new deadline. #}
+    <meta name="turbo-refresh-scroll" content="preserve">
+{% endblock %}
+
+{% block presence_game %}{{ table.matchOver ? '' : table.gameId }}{% endblock %}
+
 {% block body %}
     {# Real-time updates of the table (Mercure). The cookie that this sets allows only these topics. #}
     {{ turbo_stream_from(topics, private: true) }}
     <div id="live-notices" class="live-notices" aria-live="polite"></div>
-    {# Short notices such as a "Miau" call of another player (miau_controller.js). Permanent, so that a refresh does not cut a notice short. #}
+    {# Short notices such as a "Miau" call of another player (toasts_controller.js). Permanent, so that a refresh does not cut a notice short. #}
     <div id="toasts" class="toasts" aria-live="polite" data-turbo-permanent></div>
     <turbo-frame id="table">
         {{ include('game/_table.html.twig') }}

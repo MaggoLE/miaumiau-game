@@ -247,6 +247,49 @@ final class TableTest extends WebTestCase
         self::assertCount(3, $this->reload($next)->getSeats());
     }
 
+    public function testThePlayersSeeWhoLeftAfterTheMatch(): void
+    {
+        $table = $this->openTable('Anna');
+        $ben = $this->newBrowser();
+        self::use($ben)->request('GET', '/tisch/'.$table->getToken());
+        $ben->submitForm('Mitspielen', ['nickname' => 'Ben']);
+        $carla = $this->newBrowser();
+        self::use($carla)->request('GET', '/tisch/'.$table->getToken());
+        $carla->submitForm('Mitspielen', ['nickname' => 'Carla']);
+        self::use($this->host)->request('GET', '/tisch/'.$table->getToken());
+        $this->host->submitForm('Spiel starten');
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $game = $this->reload($table)->getGame();
+        self::assertInstanceOf(Game::class, $game);
+        $gameId = (string) $game->getId();
+        $match = $game->getMatch();
+        $match->eliminate($game->getSeats()[2]['id']);
+        $match->eliminate($game->getSeats()[1]['id']);
+        $game->storeMatch($match, new \DateTimeImmutable());
+        $em->flush();
+        RecordingHub::reset();
+
+        self::use($ben)->request('GET', '/spiel/'.$gameId);
+        $ben->submitForm('Zur Lobby', [], 'POST', ['HTTP_X_TURBO_REQUEST_ID' => 'request-of-ben']);
+        self::assertResponseRedirects('/tische');
+        self::assertSame(['<turbo-stream action="refresh" request-id="request-of-ben"></turbo-stream>'], RecordingHub::dataFor(TableTopics::table($game)));
+
+        self::use($carla)->request('GET', '/spiel/'.$gameId);
+        $carla->submitForm('Noch eine Partie');
+
+        $crawler = self::use($this->host)->request('GET', '/spiel/'.$gameId);
+        self::assertSame(['Ben hat den Tisch verlassen.', 'Carla ist an den Tisch der neuen Partie gegangen.'], $crawler->filter('.departures li')->each(static fn ($item): string => $item->text()));
+        $notices = json_decode((string) $crawler->filter('[data-controller=toasts]')->attr('data-toasts-notices-value'), true);
+        self::assertSame(['Ben hat den Tisch verlassen.', 'Carla ist an den Tisch der neuen Partie gegangen.'], array_column($notices, 'text'));
+
+        // Ben does not get a notice about himself, and a second click changes nothing.
+        $crawler = self::use($ben)->request('GET', '/spiel/'.$gameId);
+        self::assertSame(['Carla ist an den Tisch der neuen Partie gegangen.'], array_column(json_decode((string) $crawler->filter('[data-controller=toasts]')->attr('data-toasts-notices-value'), true), 'text'));
+        $ben->submitForm('Zur Lobby');
+        self::assertCount(2, $this->reload($table)->getGame()?->getDepartures() ?? []);
+    }
+
     private function openTable(string $nickname, bool $public = false): GameTable
     {
         $crawler = self::use($this->host)->request('GET', '/tische');

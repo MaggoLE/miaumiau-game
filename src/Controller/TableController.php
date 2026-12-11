@@ -4,7 +4,9 @@ namespace App\Controller;
 
 use App\Entity\GameTable;
 use App\Entity\User;
+use App\Account\Presence;
 use App\Repository\GameTableRepository;
+use App\Repository\UserRepository;
 use App\Table\Request\NewTableRequest;
 use App\Table\TableManager;
 use App\Table\TableRefused;
@@ -30,10 +32,12 @@ final class TableController extends AbstractController
     }
 
     #[Route('/tische', name: 'table_lobby', methods: ['GET'])]
-    public function lobby(Request $request, GameTableRepository $repository, ClockInterface $clock): Response
+    public function lobby(Request $request, GameTableRepository $repository, ClockInterface $clock, UserRepository $users, Presence $presence): Response
     {
         return $this->render('table/lobby.html.twig', [
             'tables' => $repository->findOpen($clock->now()),
+            'players' => $presence->list($users->findForPresenceList()),
+            'refreshSeconds' => Presence::PING_SECONDS,
             'topic' => TableTopics::lobby(),
             'nickname' => $request->getSession()->get('nickname', ''),
             'timeLimits' => NewTableRequest::TIME_LIMITS,

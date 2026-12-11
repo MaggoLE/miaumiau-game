@@ -205,6 +205,7 @@ img.avatar { object-fit: cover; background: #dfe5e8; }
 
 .play-again { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin: .6rem 0; }
 .play-again form { margin: 0; }
+.departures { list-style: none; margin: .4rem 0; padding: 0; color: var(--muted); }
 
 /* Short notices at the table */
 
@@ -220,6 +221,17 @@ img.avatar { object-fit: cover; background: #dfe5e8; }
 /* Tables for several humans */
 
 .lobby { max-width: 72rem; margin: 2rem auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.lobby-main { display: grid; gap: 1.25rem; }
+.player-list { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .35rem .8rem; }
+.player-list li { display: flex; align-items: center; gap: .45rem; }
+.presence { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; flex: none; }
+.presence-available { background: #2e9d4f; }
+.presence-playing { background: #f08c1a; }
+.presence-offline { background: #d23b3b; }
+.players .legend { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; font-size: .85rem; }
+.players .legend .presence:not(:first-child) { margin-left: .6rem; }
+.players details { margin-bottom: .8rem; }
+.players summary { cursor: pointer; color: var(--muted); margin-bottom: .4rem; }
 .table-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; }
 .table-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem .8rem; background: #f1f4f5; border-radius: 8px; }
 .table-list li > div { display: grid; gap: .15rem; }
@@ -451,3 +463,6 @@ img.avatar { object-fit: cover; background: #dfe5e8; }
 
 .bot-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .5rem; }
 .bot-names label { font-weight: 400; }
+
+/* Text for screen readers only */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

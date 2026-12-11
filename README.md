@@ -23,7 +23,12 @@ with a nickname or with an account. Real-time multiplayer is planned (see
 
 - Tables for several humans (`/tische`): open a table, invite with a link or
   list it as public, join as a guest or with an account, fill free seats with
-  bots, start. The lobby and the waiting room update live over Mercure.
+  bots, start. The lobby, the waiting room and the game table update live
+  over Mercure.
+- The lobby lists the registered players with their online status: green
+  for available, orange for in a game, red for offline. Guests see only how
+  many players are online. A player can turn
+  this off in the profile.
 - A short notice when another player calls "Miau". At the end of a match:
   play again with the same settings, change the settings, or go to the lobby.
 - Rules page `/spielregeln` with the rules in plain German, for guests and
@@ -104,7 +109,7 @@ ddev exec php bin/console doctrine:migrations:migrate --env=test --no-interactio
 4. Later: statistics and more.
 
 Before the game goes online for the public, it needs an Impressum and a
-Datenschutzerklärung, German error pages (403, 404, 500), and the
+Datenschutzerklärung (it must also mention the online status in the lobby), German error pages (403, 404, 500), and the
 `trusted_proxies` setting of the server, so that the login log gets the real
 IP address. The live system will run on Uberspace, with a Mercure hub behind
 the path `/.well-known/mercure` of the app.

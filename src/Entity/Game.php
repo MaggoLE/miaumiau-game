@@ -67,6 +67,15 @@ class Game
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $roundEndedAt = null;
 
+    /**
+     * Players who left the table after the end of the match: to the lobby, or to the table of the
+     * next match. The ID lets each browser show the notice once.
+     *
+     * @var list<array{player: string, to: 'lobby'|'next', id: string}>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $departures = null;
+
     /** Number of log entries in the current round */
     #[ORM\Column(type: Types::INTEGER)]
     private int $roundActions = 0;
@@ -242,6 +251,11 @@ class Game
         return $playerId;
     }
 
+    public function humanCount(): int
+    {
+        return \count(array_filter($this->seats, static fn (array $seat): bool => !$seat['bot']));
+    }
+
     public function isBot(string $playerId): bool
     {
         foreach ($this->seats as $seat) {
@@ -343,5 +357,31 @@ class Game
     public function getVersion(): int
     {
         return $this->version;
+    }
+
+    /**
+     * @param 'lobby'|'next' $to
+     *
+     * @return bool false when the player has left before
+     */
+    public function recordDeparture(string $playerId, string $to, \DateTimeImmutable $now): bool
+    {
+        foreach ($this->departures ?? [] as $departure) {
+            if ($departure['player'] === $playerId) {
+                return false;
+            }
+        }
+        $this->departures[] = ['player' => $playerId, 'to' => $to, 'id' => bin2hex(random_bytes(4))];
+        $this->updatedAt = $now;
+
+        return true;
+    }
+
+    /**
+     * @return list<array{player: string, to: 'lobby'|'next', id: string}>
+     */
+    public function getDepartures(): array
+    {
+        return $this->departures ?? [];
     }
 }

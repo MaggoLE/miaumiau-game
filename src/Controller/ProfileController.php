@@ -7,6 +7,7 @@ use App\Account\AccountMailer;
 use App\Account\Avatar;
 use App\Account\AvatarImageStorage;
 use App\Entity\User;
+use App\Table\LiveUpdates;
 use App\Form\AvatarImageType;
 use App\Form\AvatarType;
 use App\Form\DeleteAccountType;
@@ -153,6 +154,17 @@ final class ProfileController extends AbstractController
         $this->removeImage($user, $images);
 
         return $this->saved('Du nutzt wieder deine Katze aus dem Baukasten.');
+    }
+
+    #[Route('/profil/online-status', name: 'app_profile_presence', methods: ['POST'])]
+    #[IsCsrfTokenValid('profile-presence')]
+    public function presence(#[CurrentUser] User $user, Request $request, LiveUpdates $live): Response
+    {
+        $user->setShowPresence($request->request->getBoolean('showPresence'));
+        $response = $this->saved($user->isShowPresence() ? 'Die Lobby zeigt jetzt, ob du online bist.' : 'Die Lobby zeigt dich nicht mehr in der Spielerliste.');
+        $live->lobbyChanged();
+
+        return $response;
     }
 
     #[Route('/profil/email-abbrechen', name: 'app_profile_cancel_email', methods: ['POST'])]

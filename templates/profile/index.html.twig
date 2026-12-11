@@ -63,6 +63,19 @@
         {{ form_end(nameForm) }}
     </section>
 
+    <section class="panel" id="online-status">
+        <h2>Online-Status</h2>
+        <form method="post" action="{{ path('app_profile_presence') }}" class="account-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('profile-presence') }}">
+            <label class="inline">
+                <input type="checkbox" name="showPresence" value="1" {{ app.user.showPresence ? 'checked' }}>
+                In der Lobby anzeigen, ob ich online bin
+            </label>
+            <p class="help-text">Alle angemeldeten Spieler sehen dann in der Lobby deinen Spielernamen und ob du verfügbar, im Spiel oder offline bist. Gäste sehen nur, wie viele Spieler online sind.</p>
+            <button type="submit" class="button">Speichern</button>
+        </form>
+    </section>
+
     <section class="panel" id="email">
         <h2>E-Mail-Adresse</h2>
         {% if app.user.pendingEmail %}

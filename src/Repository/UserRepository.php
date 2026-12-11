@@ -25,6 +25,22 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return $this->findOneBy(['email' => mb_strtolower(trim($email))]);
     }
 
+    /**
+     * The players that the lobby lists: verified, not blocked, and with the online status turned on.
+     *
+     * @return list<User>
+     */
+    public function findForPresenceList(): array
+    {
+        return $this->createQueryBuilder('u')
+            ->andWhere('u.verified = true')
+            ->andWhere('u.disabled = false')
+            ->andWhere('u.showPresence = true')
+            ->orderBy('u.playerNameCanonical')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function isPlayerNameTaken(string $playerName): bool
     {
         $canonical = User::canonicalName($playerName);

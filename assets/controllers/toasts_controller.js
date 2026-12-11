@@ -1,26 +1,29 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Shows a short notice when another player calls "Miau". The table reloads after every move, so
- * the controller remembers the calls it has shown in the session storage of the tab. On the first
- * visit of a game, older calls count as shown.
+ * Shows short notices at the table, such as a "Miau" call of another player or a player who left
+ * after the match. The table reloads after every move, so the controller remembers the notices it
+ * has shown in the session storage of the tab. On the first visit of a game, older notices count as
+ * shown.
  */
 export default class extends Controller {
-    static values = { game: String, calls: Array };
+    static values = { game: String, notices: Array };
 
     static VISIBLE_MS = 2000;
 
     connect() {
-        const key = `miau-shown-${this.gameValue}`;
+        const key = `notices-shown-${this.gameValue}`;
         const stored = sessionStorage.getItem(key);
         const shown = new Set(stored ? JSON.parse(stored) : []);
         const firstVisit = stored === null;
 
-        this.callsValue.forEach((call) => {
-            if (!shown.has(call.id)) {
-                shown.add(call.id);
+        this.noticesValue.forEach((notice) => {
+            if (!shown.has(notice.id)) {
+                shown.add(notice.id);
                 if (!firstVisit) {
-                    this.show(`${call.name} sagt „Miau“!`);
+                    // During a Turbo render the permanent #toasts is still a placeholder in the new
+                    // page. Turbo puts it back before the next task.
+                    setTimeout(() => this.show(notice.text), 0);
                 }
             }
         });

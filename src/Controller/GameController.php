@@ -11,6 +11,9 @@ use App\Game\Round\IllegalMove;
 use App\Game\Round\Play;
 use App\Repository\GameTableRepository;
 use App\Table\GameManager;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use App\Table\LiveUpdates;
 use App\Table\TableManager;
 use App\Table\TableRefused;
 use App\Table\TableTopics;
@@ -33,6 +36,9 @@ final class GameController extends AbstractController
     public function __construct(
         private readonly GameManager $manager,
         private readonly GameTableRepository $tables,
+        private readonly LiveUpdates $live,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -76,6 +82,8 @@ final class GameController extends AbstractController
             return $this->redirectToRoute('game_show', ['id' => $next->getId()], Response::HTTP_SEE_OTHER);
         }
 
+        $this->leave($game, $playerId, 'next', $request);
+
         $user = $this->getUser();
         $nextToken = $gameTable->getNext()?->getToken();
         $knownSeat = null === $nextToken ? null : ($session->get('tables', [])[$nextToken] ?? null);
@@ -90,6 +98,37 @@ final class GameController extends AbstractController
         }
 
         return $this->redirectToRoute('table_show', ['token' => $nextToken], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * At the end of a match: the player goes to the lobby, and the others at the table see it.
+     */
+    #[Route('/verlassen', name: 'game_leave', methods: ['POST'])]
+    public function leaveToLobby(#[MapEntity] Game $game, Request $request): Response
+    {
+        $playerId = $this->playerId($game, $request);
+        if ($game->getMatch()->isOver() && !$game->isBot($playerId)) {
+            $this->leave($game, $playerId, 'lobby', $request);
+        }
+
+        return $this->redirectToRoute('table_lobby', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * @param 'lobby'|'next' $to
+     */
+    private function leave(Game $game, string $playerId, string $to, Request $request): void
+    {
+        if ($game->humanCount() < 2 || !$game->recordDeparture($playerId, $to, $this->clock->now())) {
+            return;
+        }
+        try {
+            $this->entityManager->flush();
+        } catch (OptimisticLockException) {
+            // Another player left at the same moment. This departure is not shown, which does no harm.
+            return;
+        }
+        $this->live->gameChanged($game, $request->headers->get('X-Turbo-Request-Id'));
     }
 
     #[Route('/legen', name: 'game_play', methods: ['POST'])]
@@ -110,7 +149,7 @@ final class GameController extends AbstractController
             return $this->backToTable($game, 'Diesen Zug gibt es nicht.');
         }
 
-        return $this->move($game, fn () => $this->manager->play($game, $play));
+        return $this->move($game, fn () => $this->manager->play($game, $play), $request);
     }
 
     #[Route('/ziehen', name: 'game_draw', methods: ['POST'])]
@@ -118,7 +157,7 @@ final class GameController extends AbstractController
     {
         $playerId = $this->playerId($game, $request);
 
-        return $this->move($game, fn () => $this->manager->draw($game, $playerId));
+        return $this->move($game, fn () => $this->manager->draw($game, $playerId), $request);
     }
 
     #[Route('/wunsch', name: 'game_wish', methods: ['POST'])]
@@ -130,7 +169,7 @@ final class GameController extends AbstractController
             return $this->backToTable($game, 'Diese Farbe gibt es nicht.');
         }
 
-        return $this->move($game, fn () => $this->manager->wishStartSuit($game, $playerId, $suit));
+        return $this->move($game, fn () => $this->manager->wishStartSuit($game, $playerId, $suit), $request);
     }
 
     /**
@@ -141,7 +180,14 @@ final class GameController extends AbstractController
     {
         $this->playerId($game, $request);
 
-        return $this->move($game, fn () => $this->manager->advance($game));
+        // At a table with several humans every browser asks for the bot move. The browser sends the
+        // version that it shows, so that only the first request moves.
+        $version = $request->request->get('version');
+        if (null !== $version && (int) $version !== $game->getVersion()) {
+            return $this->backToTable($game);
+        }
+
+        return $this->move($game, fn () => $this->manager->advance($game), $request);
     }
 
     #[Route('/naechste-runde', name: 'game_next_round', methods: ['POST'])]
@@ -149,22 +195,31 @@ final class GameController extends AbstractController
     {
         $this->playerId($game, $request);
 
-        return $this->move($game, fn () => $this->manager->startNextRound($game));
+        return $this->move($game, fn () => $this->manager->startNextRound($game), $request);
     }
 
-    private function move(Game $game, callable $move): Response
+    private function move(Game $game, callable $move, Request $request): Response
     {
+        $version = $game->getVersion();
+        $message = null;
         try {
             $move();
         } catch (IllegalMove $e) {
-            return $this->backToTable($game, \sprintf('Dieser Zug ist nicht erlaubt (Regel %s).', $e->ruleId));
+            $message = \sprintf('Dieser Zug ist nicht erlaubt (Regel %s).', $e->ruleId);
         } catch (TimeIsUp) {
-            return $this->backToTable($game, 'Deine Zeit war abgelaufen, du hast eine Karte gezogen.');
+            // The timeout is a move as well.
+            $message = 'Deine Zeit war abgelaufen, du hast eine Karte gezogen.';
         } catch (OptimisticLockException) {
             // Two requests changed the game at the same time. The page shows the current state again.
+            return $this->backToTable($game);
         }
 
-        return $this->backToTable($game);
+        // The other humans at the table see the move. A game against bots has no other viewer.
+        if ($game->getVersion() !== $version && $game->humanCount() > 1) {
+            $this->live->gameChanged($game, $request->headers->get('X-Turbo-Request-Id'));
+        }
+
+        return $this->backToTable($game, $message);
     }
 
     private function backToTable(Game $game, ?string $message = null): Response

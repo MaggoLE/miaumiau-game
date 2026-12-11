@@ -21,6 +21,18 @@ listed in the change log of [Game-Rules.md](Game-Rules.md).
   `/tisch/<token>` players join as guests or with their account. The host adds
   bots, removes seats, starts the game or closes the table. The lobby and the
   waiting room update live. The home page links to the tables.
+- Live table: at a table with several humans every move, bot move and
+  timeout reaches the other players at once, without a page reload. A bot
+  moves only once, even when every browser at the table asks for the move.
+- At a table of several humans, when a player leaves after the end of the
+  match (to the lobby or to the table of the next match), the other players
+  get a short notice, and the result box shows it.
+- The lobby lists the registered players with a dot for the online status:
+  green for available, orange for in a game, red for offline. Only logged-in
+  players see the list. Guests see how many registered players are online. Every open page
+  of a logged-in player sends a sign of life every 25 seconds. After 60
+  seconds without one, or at once when the page closes or the player logs
+  out, the player is offline. In the profile, "Online-Status" turns the entry off.
 - When another player or a bot calls "Miau", a short notice shows the call
   at the table and hides after 2 seconds.
 - At the end of a match: "Noch eine Partie" starts the next match with the

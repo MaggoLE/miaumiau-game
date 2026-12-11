@@ -29,6 +29,17 @@ final class RecordingHub implements HubInterface
         return array_merge(...array_map(static fn (Update $update): array => $update->getTopics(), self::$updates));
     }
 
+    /**
+     * @return list<string> the data of the recorded updates to the topic, in order
+     */
+    public static function dataFor(string $topic): array
+    {
+        return array_values(array_map(
+            static fn (Update $update): string => $update->getData(),
+            array_filter(self::$updates, static fn (Update $update): bool => \in_array($topic, $update->getTopics(), true)),
+        ));
+    }
+
     public static function reset(): void
     {
         self::$updates = [];

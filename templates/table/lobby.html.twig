@@ -10,7 +10,10 @@
 {% block body %}
 {# The list reloads when a table opens, fills up or starts. #}
 {{ turbo_stream_from(topic, private: true) }}
-<div class="lobby">
+{# A player who closes the browser without a last sign of life turns offline after a while, without an
+   update. The page loads again at an interval to show this. #}
+<div class="lobby" data-controller="periodic-refresh" data-periodic-refresh-seconds-value="{{ refreshSeconds }}">
+    <div class="lobby-main">
     <section class="panel">
         <h1>Offene Tische</h1>
         {% if tables is empty %}
@@ -35,6 +38,48 @@
         {% endif %}
         <p class="muted">Lieber allein spielen? <a href="{{ path('home') }}">Spiel gegen Bots starten</a></p>
     </section>
+
+    <section class="panel players">
+        <h2>Spieler</h2>
+        {% set online = players|filter(p => p.status.value != 'offline') %}
+        {% set offline = players|filter(p => p.status.value == 'offline') %}
+        {% if not app.user %}
+            {# Guests see no player names, only how many players are online. #}
+            <p>
+                {%- if online|length == 0 -%}
+                    Gerade ist kein registrierter Spieler online.
+                {%- elseif online|length == 1 -%}
+                    Es ist 1 registrierter Spieler online.
+                {%- else -%}
+                    Es sind {{ online|length }} registrierte Spieler online.
+                {%- endif -%}
+            </p>
+            <p class="muted"><a href="{{ path('app_register') }}">Registrier dich</a>, um alle Spieler zu sehen.</p>
+        {% elseif players is empty %}
+            <p class="muted">Noch hat sich niemand registriert.</p>
+        {% else %}
+            <ul class="player-list">
+                {% for player in online %}{{ _self.player(player) }}{% endfor %}
+                {% if offline|length <= 8 %}
+                    {% for player in offline %}{{ _self.player(player) }}{% endfor %}
+                {% endif %}
+            </ul>
+            {% if offline|length > 8 %}
+                <details>
+                    <summary>{{ offline|length }} weitere offline</summary>
+                    <ul class="player-list">
+                        {% for player in offline %}{{ _self.player(player) }}{% endfor %}
+                    </ul>
+                </details>
+            {% endif %}
+            <p class="muted legend">
+                <span class="presence presence-available"></span> verfügbar
+                <span class="presence presence-playing"></span> im Spiel
+                <span class="presence presence-offline"></span> offline
+            </p>
+        {% endif %}
+    </section>
+    </div>
 
     <section class="panel">
         <h2>Tisch eröffnen</h2>
@@ -92,3 +137,12 @@
     </section>
 </div>
 {% endblock %}
+
+{% macro player(player) %}
+    <li>
+        <span class="presence presence-{{ player.status.value }}" title="{{ player.status.label }}"></span>
+        {{ player.user.playerName }}
+        <span class="visually-hidden">({{ player.status.label }})</span>
+        {% if app.user and app.user.id == player.user.id %}<span class="muted">(Du)</span>{% endif %}
+    </li>
+{% endmacro %}

@@ -81,11 +81,11 @@ final readonly class TableView
                 array_reverse($game->getLog()),
             ),
             'roundClock' => $this->roundClock($game),
-            // "Miau" calls of the other players, for the short notice at the table
-            'miau' => array_values(array_map(
-                fn (array $entry): array => ['id' => $entry['miau']['id'], 'name' => $game->seatName($entry['miau']['player'])],
-                array_filter($game->getLog(), static fn (array $entry): bool => isset($entry['miau']) && $entry['miau']['player'] !== $viewerId),
-            )),
+            'notices' => $this->notices($game, $viewerId),
+            'departures' => array_map(
+                fn (array $departure): string => $this->departureText($game, $departure),
+                $game->getDepartures(),
+            ),
             'result' => null === $result ? null : [
                 'winner' => $game->seatName($result->winnerId),
                 'iWon' => $result->winnerId === $viewerId,
@@ -109,6 +109,36 @@ final readonly class TableView
             'showTotals' => MatchMode::SingleRound !== $match->settings->mode,
             'roundNumber' => \count($match->results()) + ($round->isFinished() ? 0 : 1),
         ];
+    }
+
+    /**
+     * The short notices at the table: "Miau" calls and departures of the other players.
+     *
+     * @return list<array{id: string, text: string}>
+     */
+    private function notices(Game $game, string $viewerId): array
+    {
+        $notices = [];
+        foreach ($game->getLog() as $entry) {
+            if (isset($entry['miau']) && $entry['miau']['player'] !== $viewerId) {
+                $notices[] = ['id' => $entry['miau']['id'], 'text' => \sprintf('%s sagt „Miau“!', $game->seatName($entry['miau']['player']))];
+            }
+        }
+        foreach ($game->getDepartures() as $departure) {
+            if ($departure['player'] !== $viewerId) {
+                $notices[] = ['id' => $departure['id'], 'text' => $this->departureText($game, $departure)];
+            }
+        }
+
+        return $notices;
+    }
+
+    /**
+     * @param array{player: string, to: 'lobby'|'next', id: string} $departure
+     */
+    private function departureText(Game $game, array $departure): string
+    {
+        return \sprintf('lobby' === $departure['to'] ? '%s hat den Tisch verlassen.' : '%s ist an den Tisch der neuen Partie gegangen.', $game->seatName($departure['player']));
     }
 
     /**
