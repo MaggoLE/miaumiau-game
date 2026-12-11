@@ -253,5 +253,15 @@ renamed a column needs a new deployment with a fix instead.
 ## Logs
 
 The app has no Monolog. Symfony writes warnings and errors to the error log
-of PHP, which Uberspace 7 keeps in `~/logs/`. **Check** the file names there
-after the first deployment and add them here.
+of PHP. Uberspace 7 writes the error logs of PHP and Apache only when they are
+turned on:
+
+```bash
+uberspace web log php_error enable
+uberspace web log apache_error enable
+tail -n 20 ~/logs/webserver/*error*
+```
+
+An error 500 with the error page of Uberspace (not the German page of the
+app) comes from Apache or from PHP before Symfony starts. The Apache log
+names the cause, for example a rewrite loop in `public/.htaccess`.

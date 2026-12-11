@@ -4,6 +4,9 @@ DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    # Uberspace 7 maps a domain to its own folder with rewrite rules of its own. Without this base,
+    # the rewrite to index.php gets the wrong prefix and loops until Apache gives up (error 500).
+    RewriteBase /
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
