@@ -16,6 +16,7 @@ with a nickname or with an account. Real-time multiplayer is planned (see
 | [docs/architecture.md](docs/architecture.md) | How the code is organized: rule engine, persistence, web layer, browser code. |
 | [docs/development.md](docs/development.md) | Setup, tests, conventions, how to add a rule or a setting. |
 | [docs/hosting.md](docs/hosting.md) | Requirements of the live system, setup on Uberspace, fallback for a webspace. |
+| [docs/deployment.md](docs/deployment.md) | Setup of the server on Uberspace 7, deployment with GitHub Actions, rollback. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, by version. The current version is 0.3.0. |
 | [AGENTS.md](AGENTS.md) | Conventions for coding agents and for writing. |
 

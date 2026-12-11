@@ -69,6 +69,8 @@ the table in every browser that has the table open.
    game, registration with the mail link, login, profile, admin area.
 4. After the user says yes: commit "Release X.Y.Z", tag `vX.Y.Z`, push the
    branch and the tag (`git push origin main vX.Y.Z`).
+5. Deployment, only when the user asks for it: the user starts it in GitHub
+   (Actions > Deploy > Run workflow > the tag). See `docs/deployment.md`.
 
 ## Known pitfalls
 

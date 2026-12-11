@@ -1,0 +1,62 @@
+# Deploys to Uberspace 7, started by hand: Actions > Deploy > Run workflow, then choose the branch or tag.
+# docs/deployment.md describes the setup of the server and the secrets.
+name: Deploy
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+# One deployment at a time. A second one waits for the first.
+concurrency:
+    group: deploy
+    cancel-in-progress: false
+
+jobs:
+    tests:
+        uses: ./.github/workflows/tests.yml
+
+    deploy:
+        needs: tests
+        runs-on: ubuntu-latest
+        env:
+            APP_ENV: prod
+            APP_DEBUG: '0'
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  extensions: gd, intl
+                  coverage: none
+
+            # The scripts would clear the cache here. The server builds its own cache (deploy/activate.sh).
+            - name: Build
+              run: |
+                  composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist --no-scripts
+                  php bin/console importmap:install
+                  php bin/console asset-map:compile
+                  rm -rf var/
+
+            - name: SSH
+              env:
+                  SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+                  SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+              run: |
+                  install -m 700 -d ~/.ssh
+                  printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+                  chmod 600 ~/.ssh/deploy_key
+                  printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+            - name: Upload and activate
+              env:
+                  SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+              run: |
+                  release="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+                  ssh_cmd="ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes"
+                  rsync -az --exclude-from=deploy/rsync-exclude -e "$ssh_cmd" \
+                      --rsync-path="mkdir -p miaumiau/releases && rsync" \
+                      ./ "$SSH_TARGET:miaumiau/releases/$release/"
+                  $ssh_cmd "$SSH_TARGET" "bash miaumiau/releases/$release/deploy/activate.sh $release"

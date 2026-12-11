@@ -1,0 +1,9 @@
+# Uberspace 7 serves PHP with Apache. A path that is not a file goes to index.php (Symfony routing).
+# DDEV uses nginx and ignores this file.
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>

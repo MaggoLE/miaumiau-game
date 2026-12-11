@@ -1,7 +1,8 @@
 # Hosting
 
-The live system of Miaumiau will run on [Uberspace](https://uberspace.de). This
-document lists what the live system needs, how to set it up on Uberspace, and
+The live system of Miaumiau will run on [Uberspace](https://uberspace.de) 7.
+This document lists what the live system needs, the Mercure hub on Uberspace,
+the checklist before the launch, and
 how to change the app if it ever has to run on a classic webspace without
 long-running processes (for example All-Inkl).
 
@@ -13,12 +14,13 @@ update this document.
 
 | Requirement | Why | Uberspace |
 |---|---|---|
-| PHP 8.4 or later, extensions `gd`, `intl`, `pdo_mysql` | Symfony 8.2, avatar images, translations, database | 8.3, 8.4 (default) and 8.5 |
-| MariaDB or MySQL | Games, accounts, login log | MariaDB. **Check** the version with `mariadb --version` |
-| A long-running process | The Mercure hub keeps the connections of the browsers open | Uberspace 8: systemd user services. Uberspace 7: supervisord |
+| PHP 8.4 or later, extensions `gd`, `intl`, `pdo_mysql` | Symfony 8.2, avatar images, translations, database | Up to 8.5 since Uberspace 7.17 |
+| MariaDB or MySQL | Games, accounts, login log | MariaDB 10.6. The tests in GitHub Actions use the same version |
+| A long-running process | The Mercure hub keeps the connections of the browsers open | supervisord (`~/etc/services.d/`) |
 | The subscription API of the hub (directive `subscriptions`) | The app asks the hub which players are connected (`ONLINE-03`) | Part of the hub, see below |
-| A path of the app forwarded to the hub | The browser reaches the hub at `/.well-known/mercure` on the address of the app | Web backends (`uberspace web backend set`). **Check** the command on Uberspace 8 |
-| SSH | Composer, migrations, `app:user:role` | Yes |
+| A path of the app forwarded to the hub | The browser reaches the hub at `/.well-known/mercure` on the address of the app | Web backends (`uberspace web backend set`) |
+| SSH | Deployment with `rsync`, migrations, `app:user:role` | Yes |
+| Apache rewrites | Every path that is not a file goes to `index.php` | `public/.htaccess` |
 | Cron | `app:login-log:prune` once a day | Yes |
 | HTTPS | Secure cookies, `__Secure-` prefix of the Mercure cookie | Let's Encrypt, automatic |
 | SMTP | Account mails | Uberspace mail, or an existing mailbox (for example at All-Inkl) |
@@ -42,66 +44,12 @@ be used for a test before the DNS records change.
 
 ## Setup on Uberspace
 
-1. Choose the PHP version, the same as in `.ddev/config.yaml`:
-
-   ```bash
-   uberspace tool php version set 8.5
-   ```
-
-   (Uberspace 7: `uberspace tools version use php 8.5`.)
-2. Deploy the code to a directory outside the document root, for example
-   `~/miaumiau`, and point the document root of the domain to
-   `~/miaumiau/public`. **Check** how Uberspace 8 maps a domain to a directory.
-3. Write `.env.local` on the server with `APP_ENV=prod`, a new `APP_SECRET`,
-   `DATABASE_URL`, `MAILER_DSN`, `MAILER_SENDER`, `DEFAULT_URI` and the
-   Mercure variables below. Never commit this file.
-4. Install and build:
-
-   ```bash
-   composer install --no-dev --optimize-autoloader
-   php bin/console doctrine:migrations:migrate --no-interaction
-   php bin/console importmap:install
-   php bin/console asset-map:compile
-   php bin/console cache:clear
-   ```
-
-5. Web server rewrites: requests for paths that are not files must go to
-   `public/index.php`. On Apache this needs a `.htaccess` file
-   (`composer require symfony/apache-pack`). **Check** which web server
-   Uberspace 8 uses for PHP.
-6. Make `public/uploads/avatars/` writable. It must survive a deployment.
-7. Cron for the login log:
-
-   ```bash
-   0 4 * * * cd ~/miaumiau && php bin/console app:login-log:prune
-   ```
-
-8. Make the first admin: `php bin/console app:user:role <email> admin`.
-9. Trust the proxy of Uberspace, so that the login log gets the real IP
-   address of a player and the login throttling counts per player, not for
-   everybody at once. Symfony reads the setting from `.env.local`:
-
-   ```dotenv
-   SYMFONY_TRUSTED_PROXIES=127.0.0.1,::1
-   ```
-
-   **Check** the address of the proxy: log in, then open your entry in the
-   admin area. The login log must show your own address with the last block
-   as 0 (compare with a "what is my IP" page), not `127.0.0.0`. If it shows a
-   private address such as `10.x.x.0`, use `private_ranges` instead of
-   `127.0.0.1,::1`.
-10. Operator details for the Impressum and the Datenschutzerklärung, in
-    `.env.local`:
-
-    ```dotenv
-    LEGAL_NAME="<first name and surname>"
-    LEGAL_ADDRESS="<street and number>, <postcode and town>"
-    LEGAL_EMAIL=<address that answers>
-    ```
+[deployment.md](deployment.md) describes the setup of the server step by
+step, the secrets for GitHub Actions, a deployment and a rollback.
 
 ## Before the launch
 
-- [ ] Every **Check** in this document is answered.
+- [ ] Every **Check** in this document and in `deployment.md` is answered.
 - [ ] `.env.local` has `APP_ENV=prod`, a new `APP_SECRET`, the Mercure
       variables, `SYMFONY_TRUSTED_PROXIES` and the three `LEGAL_` variables.
 - [ ] `/impressum` and `/datenschutz` show the operator, without a red notice.
@@ -138,8 +86,8 @@ The hub is the binary of the [Mercure releases](https://github.com/dunglas/mercu
      No `cookie_name`: in production both sides use
      `__Secure-mercure_access_token`. On a second line `subscriptions`: the
      app asks the hub which players are connected (`ONLINE-03`).
-2. Run the hub as a service that restarts by itself: a systemd user service on
-   Uberspace 8, a file in `~/etc/services.d/` on Uberspace 7.
+2. Run the hub as a service that restarts by itself: a file in
+   `~/etc/services.d/` (supervisord).
 3. Forward the path to the hub:
 
    ```bash

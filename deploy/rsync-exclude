@@ -1,0 +1,14 @@
+# Files that do not go to the server (deploy.yml)
+/.git/
+/.github/
+/.ddev/
+/.claude/
+/.idea/
+/docs/
+/tests/
+/var/
+/.env.local
+/.env.test
+/.phpunit.cache/
+/phpunit.dist.xml
+/public/uploads/

@@ -1,0 +1,53 @@
+# The checks of .claude/skills/miaumiau-dev/scripts/check.sh, on the database version of the live system.
+# Runs on every push to main, and before every deployment (deploy.yml).
+name: Tests
+
+on:
+    push:
+        branches: [main]
+    workflow_call:
+
+permissions:
+    contents: read
+
+jobs:
+    tests:
+        runs-on: ubuntu-latest
+        services:
+            database:
+                # Uberspace 7 offers MariaDB 10.6. DDEV runs a later version.
+                image: mariadb:10.6
+                env:
+                    MARIADB_ROOT_PASSWORD: root
+                ports: ['3306:3306']
+                options: >-
+                    --health-cmd="healthcheck.sh --connect --innodb_initialized"
+                    --health-interval=5s --health-timeout=5s --health-retries=20
+        env:
+            DATABASE_URL: mysql://root:root@127.0.0.1:3306/db?serverVersion=10.6.0-mariadb&charset=utf8mb4
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  extensions: gd, intl, pdo_mysql
+                  coverage: none
+
+            - name: Install dependencies
+              run: composer install --no-interaction --no-progress --prefer-dist
+
+            - name: Database
+              run: |
+                  php bin/console doctrine:database:create --env=test --no-interaction
+                  php bin/console doctrine:migrations:migrate --env=test --no-interaction
+                  php bin/console doctrine:schema:validate --env=test
+
+            - name: Lint
+              run: |
+                  php bin/console lint:container
+                  php bin/console lint:twig templates/
+                  php bin/console lint:yaml config/
+
+            - name: PHPUnit
+              run: php bin/phpunit
