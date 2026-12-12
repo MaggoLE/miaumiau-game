@@ -199,6 +199,10 @@ controllers checks it. A request without a valid token gets status 403.
 - `App\Account\AccountMailer` sends the confirmation mail. The link is signed
   with `UriSigner`, expires after 24 hours and contains a hash of the email
   address, so it does not work after a change of the address.
+- After a registration, `AccountMailer::sendRegistrationNotice()` sends one
+  mail to each active admin (confirmed and not blocked). It has the player
+  name and a link to the account in the admin area, not the email address. A
+  failed notice goes to the log and does not break the registration.
 - The password reset link is signed the same way, expires after 1 hour and
   contains a hash of the current password hash. A new password makes the link
   useless, so it works only once. A new password also ends the "Angemeldet

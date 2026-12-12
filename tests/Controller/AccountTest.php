@@ -10,6 +10,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Mailer\Event\MessageEvent;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
 
 final class AccountTest extends WebTestCase
 {
@@ -43,6 +47,52 @@ final class AccountTest extends WebTestCase
         self::assertFalse($user->isVerified());
         self::assertSame(['ROLE_USER'], $user->getRoles());
         self::assertNotSame(self::PASSWORD, $user->getPassword());
+    }
+
+    public function testRegistrationInformsTheAdmins(): void
+    {
+        $chef = $this->createVerifiedUser('chef@example.com', 'Chefkatze');
+        $chef->setAdmin(true);
+        $blocked = $this->createVerifiedUser('blocked@example.com', 'Blockiert');
+        $blocked->setAdmin(true);
+        $blocked->setDisabled(true);
+        $this->createVerifiedUser('bert@example.com', 'Bert');
+        $this->entityManager()->flush();
+
+        $this->register('anna@example.com', 'Anna');
+
+        // The confirmation link for Anna, and one mail for the only active admin
+        self::assertEmailCount(2);
+        $email = self::getMailerMessage(1);
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame(['chef@example.com'], array_map(static fn (Address $to): string => $to->getAddress(), $email->getTo()));
+        self::assertEmailSubjectContains($email, 'Anna');
+        self::assertEmailTextBodyContains($email, '/admin/benutzer/'.$this->user('anna@example.com')->getId());
+        self::assertEmailTextBodyNotContains($email, 'anna@example.com');
+        self::assertEmailHtmlBodyNotContains($email, 'anna@example.com');
+        // The confirmation link would let an admin confirm a foreign address without a login
+        self::assertEmailTextBodyNotContains($email, '/konto/bestaetigen');
+    }
+
+    public function testRegistrationWorksWhenTheMailToAnAdminFails(): void
+    {
+        $this->createVerifiedUser('chef@example.com', 'Chefkatze')->setAdmin(true);
+        $this->createVerifiedUser('zweite@example.com', 'Zweite')->setAdmin(true);
+        $this->entityManager()->flush();
+        $this->client->disableReboot();
+        $delivered = [];
+        self::getContainer()->get('event_dispatcher')->addListener(MessageEvent::class, static function (MessageEvent $event) use (&$delivered): void {
+            $recipient = $event->getEnvelope()->getRecipients()[0]->getAddress();
+            if ('chef@example.com' === $recipient) {
+                throw new TransportException('The mailbox is full.');
+            }
+            $delivered[] = $recipient;
+        });
+
+        $this->register('anna@example.com', 'Anna');
+
+        self::assertResponseRedirects('/registrieren/mail-verschickt');
+        self::assertSame(['anna@example.com', 'zweite@example.com'], $delivered);
     }
 
     public function testLoginNeedsAConfirmedEmailAddress(): void

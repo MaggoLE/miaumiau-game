@@ -3,15 +3,18 @@
 namespace App\Account;
 
 use App\Entity\User;
+use App\Repository\UserRepository;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\UriSigner;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Sends the mails with signed links: email confirmation and password reset.
+ * Sends the mails of the accounts: signed links for the players, and the notice of a registration for the admins.
  */
 final readonly class AccountMailer
 {
@@ -25,6 +28,8 @@ final readonly class AccountMailer
         private UrlGeneratorInterface $urlGenerator,
         #[Autowire(env: 'MAILER_SENDER')]
         private string $sender,
+        private UserRepository $users,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -46,6 +51,30 @@ final readonly class AccountMailer
             ->htmlTemplate('email/verify.html.twig')
             ->textTemplate('email/verify.txt.twig')
             ->context(['playerName' => $user->getPlayerName(), 'url' => $url]));
+    }
+
+    /**
+     * Tells every active admin about a new account. The mail has no email address of the player, the admin area shows it.
+     */
+    public function sendRegistrationNotice(User $user): void
+    {
+        $url = $this->urlGenerator->generate('admin_user', ['id' => (string) $user->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
+
+        // One mail per admin, so that the admins do not see the addresses of each other
+        foreach ($this->users->findActiveAdmins() as $admin) {
+            try {
+                $this->mailer->send((new TemplatedEmail())
+                    ->from(Address::create($this->sender))
+                    ->to(new Address($admin->getEmail(), $admin->getPlayerName()))
+                    ->subject(\sprintf('Neue Registrierung bei Miaumiau: %s', $user->getPlayerName()))
+                    ->htmlTemplate('email/registration_notice.html.twig')
+                    ->textTemplate('email/registration_notice.txt.twig')
+                    ->context(['adminName' => $admin->getPlayerName(), 'playerName' => $user->getPlayerName(), 'url' => $url]));
+            } catch (TransportExceptionInterface $exception) {
+                // The account exists already, so a failed notice must not break the registration.
+                $this->logger->error('The notice of a registration could not be sent to an admin.', ['exception' => $exception, 'admin' => (string) $admin->getId()]);
+            }
+        }
     }
 
     /**

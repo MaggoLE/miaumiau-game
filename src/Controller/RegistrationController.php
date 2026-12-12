@@ -36,6 +36,7 @@ final class RegistrationController extends AbstractController
             $entityManager->persist($user);
             $entityManager->flush();
             $mailer->sendVerification($user);
+            $mailer->sendRegistrationNotice($user);
 
             return $this->redirectToRoute('app_check_email', status: Response::HTTP_SEE_OTHER);
         }

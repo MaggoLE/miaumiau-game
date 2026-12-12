@@ -41,6 +41,26 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->getResult();
     }
 
+    /**
+     * The admins that can log in: verified and not blocked.
+     *
+     * @return list<User>
+     */
+    public function findActiveAdmins(): array
+    {
+        // The roles are JSON. LIKE finds the candidates, isAdmin() confirms them.
+        $candidates = $this->createQueryBuilder('u')
+            ->andWhere('u.roles LIKE :role')
+            ->andWhere('u.verified = true')
+            ->andWhere('u.disabled = false')
+            ->setParameter('role', '%'.User::ROLE_ADMIN.'%')
+            ->orderBy('u.playerNameCanonical')
+            ->getQuery()
+            ->getResult();
+
+        return array_values(array_filter($candidates, static fn (User $user): bool => $user->isAdmin()));
+    }
+
     public function isPlayerNameTaken(string $playerName): bool
     {
         $canonical = User::canonicalName($playerName);
